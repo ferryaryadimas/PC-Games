@@ -22,11 +22,11 @@ pointcoffee-web/
 ├── manifest.webmanifest← identitas aplikasi untuk mode PWA (pasang ke layar HP)
 ├── sw.js               ← service worker: game tetap jalan & bisa dibuka offline
 ├── vercel.json         ← konfigurasi deploy Vercel
-├── test_v4.py          ← suite uji otomatis (35 cek) — opsional, butuh Python + Playwright
+├── test_v4.py          ← suite uji otomatis (37 cek) — opsional, butuh Python + Playwright
 ├── README.md
 ├── icons/              ← ikon aplikasi (180/192/512 px) untuk layar utama HP
 └── assets/
-    └── menu/           ← 16 foto minuman (500→320px, ringan)
+    └── menu/           ← 41 foto minuman (500→320px, ringan)
 ```
 
 ---
@@ -161,13 +161,24 @@ Buka `index.html`, cari `const MENU_CATALOG = [...]`:
     name: 'Iced Latte',
     temp: 'iced',              // 'iced' → tombol Gelas Es, 'hot' → Gelas Panas
     price: 25000,
-    shots: 2,                  // jumlah espresso yang harus di-brew
+    shots: 2,                  // jumlah espresso yang harus di-brew (0 = tanpa kopi)
     ingredients: ['ice', 'milk'],   // bahan (lihat const INGREDIENTS)
+    processes: ['froth'],      // OPSIONAL: alat wajib sebelum disajikan
     description: '...',
     colors: ['#f5ebd8', '#8b5a2b'],
     imageUrl: 'assets/menu/iced-latte.jpg'
 }
 ```
+
+**Field `processes` (alat pendukung)** — kosongkan kalau minuman langsung disajikan.
+Pilihan alat yang tersedia di rak meja barista:
+
+| Nilai | Alat | Contoh minuman |
+|---|---|---|
+| `'tea'` | 🫖 Seduh Teh | seluruh menu Tea Series |
+| `'blend'` | 🥤 Blender | seluruh Frappe |
+| `'shake'` | 🧊 Shaker | Iced Shaken, Refresher |
+| `'froth'` | 🥛 Steam Susu | latte/cappuccino panas |
 
 - **`ingredients`** memakai id dari `const INGREDIENTS` — mau tambah bahan baru?
   Tambahkan juga di `INGREDIENTS`, tombolnya ikut muncul otomatis (grid 5×2).

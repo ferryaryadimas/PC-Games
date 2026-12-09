@@ -26,12 +26,15 @@ async def canvas_url(page):
 
 async def serve_current_order(page):
     """ Racik & sajikan pesanan yang tampil di kartu order. """
+    # segarkan kesabaran pelanggan supaya tidak kabur di tengah proses mekanis
+    await page.evaluate('() => window.PC_TEST_REFRESH && window.PC_TEST_REFRESH()')
     badge = await page.inner_text('#order-temp-badge')
     temp = 'iced' if 'ICED' in badge.upper() else 'hot'
     await page.click('#btn-cup-' + temp)
 
     hint = await page.inner_text('#order-hint')
-    m = re.search(r'(\d+)\s*[×x]\s*Espresso', hint)
+    hint_core = hint.split('Racik:')[-1]
+    m = re.search(r'(\d+)\s*[×x]\s*Espresso', hint_core)
     shots = int(m.group(1)) if m else 1
 
     name2id = {
@@ -39,6 +42,9 @@ async def serve_current_order(page):
         'Gula Aren': 'palm_sugar', 'Karamel': 'caramel', 'Cokelat': 'chocolate',
         'Coffee Jelly': 'jelly', 'Susu Manis': 'condensed_milk',
         'Pistachio': 'pistachio', 'Lychee': 'lychee',
+        'Matcha': 'matcha', 'Teh': 'teh', 'Lemon': 'lemon', 'Peach': 'peach',
+        'Jahe': 'jahe', 'Kiwi': 'kiwi', 'Alpukat': 'alpukat', 'Oreo': 'oreo',
+        'Berry': 'berry', 'Pandan': 'pandan', 'Almond': 'almond',
     }
 
     for _ in range(shots):
@@ -49,7 +55,7 @@ async def serve_current_order(page):
             await page.wait_for_timeout(60)
         await page.click('#btn-pour')
 
-    parts = hint.replace('Racik:', '').split(' + ')
+    parts = hint_core.split(' + ')
     for part in parts:
         part = part.strip()
         if not part or 'Espresso' in part:
@@ -57,6 +63,17 @@ async def serve_current_order(page):
         ing = name2id.get(part)
         if ing:
             await page.click(f'#ing-btn-{ing}')
+
+    # proses mesin pendukung (tah/b blender/shaker/steam susu)
+    try:
+        proc_badge = await page.inner_text('#order-process-badge')
+    except Exception:
+        proc_badge = ''
+    pb_low = proc_badge.lower()
+    for short, key in [('blender', 'blend'), ('shaker', 'shake'), ('susu', 'froth'), ('teh', 'tea')]:
+        if short in pb_low:
+            await page.click(f'#machine-{key}')
+            await page.wait_for_selector(f'#machine-{key}.is-done', timeout=6000)
 
     await page.click('#btn-serve')
 
@@ -159,6 +176,13 @@ async def main():
             return n;
         }""")
         check('BARU17 latar kafe studio tergambar', bgpx > 500, f'px={bgpx}')
+
+        # katalog menu baru (6 halaman pointcoffee.id)
+        n_menu = await page.evaluate('() => window.PC_MENU_COUNT || 0')
+        check('BARU18 katalog menu ≥ 50 item', n_menu >= 50, f'n={n_menu}')
+
+        n_chips = await page.eval_on_selector_all('#machine-rack .machine-chip', 'els => els.length')
+        check('BARU19 rak mesin = 4 alat', n_chips == 4, f'n={n_chips}')
 
         dlg_vis = await page.evaluate(
             "() => { const d = document.getElementById('order-dialogue'); return !!d && !d.classList.contains('hidden'); }")
