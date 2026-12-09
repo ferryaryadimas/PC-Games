@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""Suite uji Point Coffee v1.4 — cek lama (11) + fitur pelanggan 2D animasi."""
+import asyncio, re, threading, functools, http.server, sys
+from playwright.async_api import async_playwright
+
+ROOT = '/home/user/pointcoffee-web'
+PORT = 8143
+results = []
+
+def check(name, cond, extra=''):
+    results.append((name, bool(cond)))
+    print(('PASS ' if cond else 'FAIL ') + name + ('' if cond else f'  << {extra}'))
+
+async def px_nonblank(page):
+    return await page.evaluate("""() => {
+        const c = document.getElementById('customer-canvas');
+        if (!c) return -1;
+        const g = c.getContext('2d');
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 10) n++;
+        return n;
+    }""")
+
+async def canvas_url(page):
+    return await page.evaluate("() => document.getElementById('customer-canvas').toDataURL('image/png')")
+
+async def serve_current_order(page):
+    """ Racik & sajikan pesanan yang tampil di kartu order. """
+    badge = await page.inner_text('#order-temp-badge')
+    temp = 'iced' if 'ICED' in badge.upper() else 'hot'
+    await page.click('#btn-cup-' + temp)
+
+    hint = await page.inner_text('#order-hint')
+    m = re.search(r'(\d+)\s*[×x]\s*Espresso', hint)
+    shots = int(m.group(1)) if m else 1
+
+    name2id = {
+        'Air Panas': 'water', 'Es Batu': 'ice', 'Susu Segar': 'milk',
+        'Gula Aren': 'palm_sugar', 'Karamel': 'caramel', 'Cokelat': 'chocolate',
+        'Coffee Jelly': 'jelly', 'Susu Manis': 'condensed_milk',
+        'Pistachio': 'pistachio', 'Lychee': 'lychee',
+    }
+
+    for _ in range(shots):
+        await page.click('#btn-brew')
+        for _ in range(60):
+            if (await page.inner_text('#espresso-count-badge')).strip().startswith('1/'):
+                break
+            await page.wait_for_timeout(60)
+        await page.click('#btn-pour')
+
+    parts = hint.replace('Racik:', '').split(' + ')
+    for part in parts:
+        part = part.strip()
+        if not part or 'Espresso' in part:
+            continue
+        ing = name2id.get(part)
+        if ing:
+            await page.click(f'#ing-btn-{ing}')
+
+    await page.click('#btn-serve')
+
+async def main():
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT)
+    httpd = http.server.ThreadingHTTPServer(('127.0.0.1', PORT), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+
+    js_errors = []
+    async with async_playwright() as p:
+        browser = await p.chromium.launch()
+        ctx = await browser.new_context(viewport={'width': 390, 'height': 844})
+        # percepat waktu shift ×10 (rAF) supaya shift 90 dtk ≈ 9 dtk nyata
+        await ctx.add_init_script("""
+            (() => {
+                const orig = window.requestAnimationFrame.bind(window);
+                const t0 = performance.now();
+                window.requestAnimationFrame = cb => orig(ts => cb(t0 + (ts - t0) * 10));
+            })();
+        """)
+        page = await ctx.new_page()
+        page.on('pageerror', lambda e: js_errors.append('PAGEERROR: ' + str(e)))
+        page.on('console', lambda m: js_errors.append('CONSOLE: ' + m.text)
+                if m.type == 'error' and 'favicon' not in m.text else None)
+
+        await page.goto(f'http://127.0.0.1:{PORT}/index.html', wait_until='domcontentloaded')
+
+        # ---------- LAMA: layar judul, hero, mode lokal ----------
+        await page.wait_for_selector('#screen-title', state='visible', timeout=15000)
+        check('LAMA01 layar judul tampil', True)
+        hero = await page.eval_on_selector_all('#title-hero-cup svg', 'els => els.length')
+        check('LAMA02 hero SVG ada', hero >= 1, f'svg={hero}')
+        await page.wait_for_function(
+            "document.getElementById('title-cloud-label').textContent.includes('Lokal')", timeout=8000)
+        check('LAMA03 mode lokal aktif (tanpa Firebase)', True)
+
+        # ---------- LAMA: register → lobby ----------
+        await page.click('#title-auth-actions button:has-text("Daftar Baru")')
+        await page.wait_for_selector('#form-register', state='visible')
+        ts = str(int(__import__('time').time()))
+        email = f'bro.test{ts}@mail.com'
+        await page.fill('#reg-name', 'Bro Andi')
+        await page.fill('#reg-email', email)
+        await page.fill('#reg-password', 'rahasia123')
+        await page.fill('#reg-password-confirm', 'rahasia123')
+        await page.click('#btn-submit-register')
+        await page.wait_for_selector('#screen-lobby', state='visible', timeout=15000)
+        day1 = (await page.inner_text('#lobby-day')).strip()
+        check('LAMA04 register → lobby (Hari 1)', day1 == '1', day1)
+
+        # ---------- LAMA: foto katalog ----------
+        await page.wait_for_selector('#lobby-menu-preview img')
+        nw = await page.eval_on_selector('#lobby-menu-preview img', 'img => img.naturalWidth')
+        check('LAMA05 foto katalog termuat (320px)', nw == 320, f'naturalWidth={nw}')
+
+        # ---------- LAMA: detail minuman unggulan ----------
+        await page.evaluate("""() => {
+            const el = document.getElementById('lobby-featured-name');
+            const btn = el.closest('[onclick]') || el;
+            btn.click();
+        }""")
+        await page.wait_for_selector('#modal-drink-detail', state='visible')
+        dname = (await page.inner_text('#detail-drink-name')).strip()
+        check('LAMA06 detail minuman unggulan terbuka', len(dname) > 2, dname)
+        await page.evaluate("""() => {
+            const modal = document.getElementById('modal-drink-detail');
+            const btns = [...modal.querySelectorAll('button')];
+            const b = btns.find(x => /^(✕|×|tutup.*|tutup)$/i.test(x.textContent.trim())) || btns[btns.length - 1];
+            b.click();
+        }""")
+        await page.wait_for_selector('#modal-drink-detail', state='hidden')
+
+        # ---------- MULAI SHIFT ----------
+        await page.click('button:has-text("BUKA COUNTER")')
+        await page.wait_for_selector('#screen-game', state='visible')
+        await page.wait_for_timeout(700)
+
+        # ---------- BARU: animasi pelanggan 2D ----------
+        has_canvas = await page.query_selector('#customer-canvas') is not None
+        check('BARU01 canvas pelanggan ada', has_canvas)
+
+        npx = await px_nonblank(page)
+        check('BARU02 avatar tergambar (px>400)', npx > 400, f'px={npx}')
+
+        u1 = await canvas_url(page)
+        await page.wait_for_timeout(350)
+        u2 = await canvas_url(page)
+        check('BARU03 animasi hidup (frame berubah)', u1 != u2)
+
+        dlg_vis = await page.evaluate(
+            "() => { const d = document.getElementById('order-dialogue'); return !!d && !d.classList.contains('hidden'); }")
+        check('BARU04 balon dialog pesanan tampil', dlg_vis)
+
+        order_name = (await page.inner_text('#order-name')).strip()
+        dlg_text = (await page.inner_text('#dialogue-text')).strip()
+        check('BARU05 dialog = nama pesanan', order_name in dlg_text, f'[{order_name}] vs [{dlg_text}]')
+
+        nwords = await page.eval_on_selector_all('#dialogue-text .sub-word', 'els => els.length')
+        check('BARU06 kata karaoke ≥ 3', nwords >= 3, f'words={nwords}')
+
+        await page.wait_for_timeout(1600)
+        nspoken = await page.eval_on_selector_all('#dialogue-text .sub-word-spoken', 'els => els.length')
+        check('BARU07 karaoke maju (kata terucap)', nspoken > 0, f'spoken={nspoken}')
+
+        # dialog tetap ada setelah selesai (tidak bikin layout lompat)
+        dlg_vis2 = await page.evaluate(
+            "() => !document.getElementById('order-dialogue').classList.contains('hidden')")
+        check('BARU08 dialog tetap setelah selesai', dlg_vis2)
+
+        lay = await page.evaluate("""() => {
+            const card = document.getElementById('order-card');
+            const game = document.getElementById('screen-game');
+            const cr = card.getBoundingClientRect(), gr = game.getBoundingClientRect();
+            const a = document.getElementById('customer-avatar').getBoundingClientRect();
+            const c = document.getElementById('customer-canvas').getBoundingClientRect();
+            return {
+                ov: card.scrollHeight - card.clientHeight,
+                bottomOk: cr.bottom <= gr.bottom + 1,
+                hScroll: document.documentElement.scrollWidth - window.innerWidth,
+                avatarOk: c.left >= a.left - 1 && c.right <= a.right + 1 && c.bottom <= a.bottom + 1
+                    && c.width > 40 && c.height > 60
+            };
+        }""")
+        check('BARU09 kartu pesanan tidak meluber', lay['ov'] <= 8, str(lay))
+        check('BARU10 tidak ada scroll horizontal', lay['hScroll'] <= 1, str(lay))
+        check('BARU11 avatar muat rapi di wadah', lay['avatarOk'], str(lay))
+        check('BARU12 bubble dalam layar game', lay['bottomOk'], str(lay))
+
+        w1 = float(re.search(r'([\d.]+)', await page.get_attribute('#patience-bar', 'style') or '100').group(1))
+        await page.wait_for_timeout(700)
+        w2 = float(re.search(r'([\d.]+)', await page.get_attribute('#patience-bar', 'style') or '100').group(1))
+        check('BARU13 bar kesabaran berjalan', w2 < w1, f'{w1} -> {w2}')
+
+        mood = (await page.inner_text('#customer-mood')).strip()
+        check('BARU14 label mood tampil', len(mood) > 2, mood)
+
+        # ---------- LAMA: sajikan pesanan → pendapatan ----------
+        await serve_current_order(page)
+        await page.wait_for_timeout(400)
+        rev = (await page.inner_text('#hud-revenue')).strip()
+        check('LAMA07 sajikan pesanan → pendapatan naik', rev not in ('Rp0', 'Rp0 '), rev)
+
+        dlg_after = (await page.inner_text('#dialogue-text')).strip()
+        check('BARU15 pelanggan baru bicara setelah disajikan', dlg_after != dlg_text and len(dlg_after) > 3,
+              f'{dlg_text!r} -> {dlg_after!r}')
+        npx2 = await px_nonblank(page)
+        check('BARU16 avatar pelanggan baru tergambar', npx2 > 400, f'px={npx2}')
+
+        # ---------- LAMA: shift selesai → ringkasan ----------
+        await page.wait_for_selector('#modal-summary', state='visible', timeout=40000)
+        sday = (await page.inner_text('#sum-day')).strip()
+        check('LAMA08 shift selesai → ringkasan Hari 1', sday == '1', sday)
+        await page.click('#modal-summary button:has-text("Ke Lobby")')
+        await page.wait_for_selector('#screen-lobby', state='visible')
+        day2 = (await page.inner_text('#lobby-day')).strip()
+        check('LAMA09 kembali ke lobby → Hari 2', day2 == '2', day2)
+
+        # ---------- LAMA: reload → progres tersimpan ----------
+        await page.reload(wait_until='domcontentloaded')
+        await page.wait_for_selector('#title-logged-actions', state='visible', timeout=15000)
+        await page.click('button:has-text("LANJUTKAN BERMAIN")')
+        await page.wait_for_selector('#screen-lobby', state='visible')
+        day2b = (await page.inner_text('#lobby-day')).strip()
+        check('LAMA10 reload → Hari 2 tersimpan', day2b == '2', day2b)
+
+        # ---------- LAMA: SFX mati → reload masih mati ----------
+        await page.click('button[title^="Pengaturan"]:visible')
+        await page.wait_for_selector('#modal-settings', state='visible')
+        cls_on = await page.get_attribute('#toggle-sfx', 'class')
+        check('LAMA11a switch SFX awal ON', 'on' in (cls_on or '').split(), cls_on)
+        await page.click('#toggle-sfx')
+        cls_off = await page.get_attribute('#toggle-sfx', 'class')
+        check('LAMA11b SFX bisa dimatikan', 'off' in (cls_off or '').split(), cls_off)
+        await page.wait_for_timeout(800)  # debounce simpan
+        await page.reload(wait_until='domcontentloaded')
+        await page.wait_for_selector('#title-logged-actions', state='visible', timeout=15000)
+        await page.click('button[title^="Pengaturan"]:visible')
+        await page.wait_for_selector('#modal-settings', state='visible')
+        cls_after = await page.get_attribute('#toggle-sfx', 'class')
+        check('LAMA11 SFX-mati bertahan setelah reload', 'off' in (cls_after or '').split(), cls_after)
+
+        # ---------- LAMA: logout → tamu Hari 1 ----------
+        await page.click('#settings-logged-box button:has-text("Keluar")')
+        await page.wait_for_selector('#title-auth-actions', state='visible', timeout=10000)
+        await page.click('button:has-text("Mode Tamu")')
+        await page.wait_for_selector('#screen-lobby', state='visible', timeout=10000)
+        guest_day = (await page.inner_text('#lobby-day')).strip()
+        check('LAMA12 logout → tamu Hari 1', guest_day == '1', guest_day)
+
+        # ---------- LAMA: password salah ditolak → login benar pulihkan ----------
+        await page.click('button[title^="Pengaturan"]:visible')
+        await page.wait_for_selector('#modal-settings', state='visible')
+        await page.click('#settings-logged-box button:has-text("Keluar")')
+        await page.wait_for_selector('#title-auth-actions', state='visible', timeout=10000)
+        await page.click('button:has-text("MASUK (LOGIN)")')
+        await page.wait_for_selector('#form-login', state='visible')
+        await page.fill('#login-email', email)
+        await page.fill('#login-password', 'salah-sandi')
+        await page.click('#btn-submit-login')
+        await page.wait_for_selector('#auth-error-box:not(.hidden)', timeout=8000)
+        check('LAMA13 password salah ditolak', True)
+        await page.fill('#login-password', 'rahasia123')
+        await page.click('#btn-submit-login')
+        await page.wait_for_selector('#screen-lobby', state='visible', timeout=15000)
+        day_restored = (await page.inner_text('#lobby-day')).strip()
+        check('LAMA14 login ulang → Hari 2 pulih', day_restored == '2', day_restored)
+
+        # ---------- tidak ada error JS ----------
+        real_errors = [e for e in js_errors if 'firebase' not in e.lower() and 'gstatic' not in e.lower()]
+        check('LAMA15 nol error JS', len(real_errors) == 0, ' | '.join(real_errors[:4]))
+
+        await browser.close()
+    httpd.shutdown()
+
+    passed = sum(1 for _, ok in results if ok)
+    total = len(results)
+    print(f'\n=== HASIL: {passed}/{total} LULUS ===')
+    sys.exit(0 if passed == total else 1)
+
+asyncio.run(main())
