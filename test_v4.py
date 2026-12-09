@@ -104,8 +104,9 @@ async def main():
         # ---------- LAMA: layar judul, hero, mode lokal ----------
         await page.wait_for_selector('#screen-title', state='visible', timeout=15000)
         check('LAMA01 layar judul tampil', True)
-        hero = await page.eval_on_selector_all('#title-hero-cup svg', 'els => els.length')
-        check('LAMA02 hero SVG ada', hero >= 1, f'svg={hero}')
+        logo_ok = await page.evaluate(
+            "() => { const i = document.getElementById('title-logo'); return !!i && i.complete && i.naturalWidth > 0; }")
+        check('LAMA02 logo resmi termuat', logo_ok)
         await page.wait_for_function(
             "document.getElementById('title-cloud-label').textContent.includes('Lokal')", timeout=8000)
         check('LAMA03 mode lokal aktif (tanpa Firebase)', True)
@@ -113,6 +114,18 @@ async def main():
         mani = await page.eval_on_selector_all('link[rel="manifest"]', 'els => els.length')
         icon = await page.eval_on_selector_all('link[rel="apple-touch-icon"]', 'els => els.length')
         check('LAMA16 PWA terpasang (manifest + ikon)', mani == 1 and icon == 1, f'mani={mani} icon={icon}')
+
+        # ---------- BARU: tombol periksa update di Pengaturan ----------
+        await page.click('button[title^="Pengaturan"]:visible')
+        await page.wait_for_selector('#modal-settings', state='visible')
+        await page.click('#btn-check-update')
+        await page.wait_for_function(
+            "() => (document.getElementById('toast-msg') || {}).textContent.includes('versi terbaru')",
+            timeout=10000)
+        upd = (await page.inner_text('#toast-msg')).strip()
+        check('BARU20 tombol update memberi kabar', 'versi terbaru' in upd, upd)
+        await page.click('#modal-settings button:has-text("✕")')
+        await page.wait_for_selector('#modal-settings', state='hidden')
 
         # ---------- LAMA: register → lobby ----------
         await page.click('#title-auth-actions button:has-text("Daftar Baru")')
@@ -153,6 +166,8 @@ async def main():
         # ---------- MULAI SHIFT ----------
         await page.click('button:has-text("BUKA COUNTER")')
         await page.wait_for_selector('#screen-game', state='visible')
+        # amankan durasi shift selama seluruh test mekanis (anti modal ringkasan mendadak)
+        await page.evaluate('() => window.PC_TEST_REFRESH && window.PC_TEST_REFRESH()')
         await page.wait_for_timeout(700)
 
         # ---------- BARU: animasi pelanggan 2D ----------
@@ -244,6 +259,7 @@ async def main():
         check('BARU16 avatar pelanggan baru tergambar', npx2 > 400, f'px={npx2}')
 
         # ---------- LAMA: shift selesai → ringkasan ----------
+        await page.evaluate('() => window.PC_TEST_FINISH && window.PC_TEST_FINISH()')
         await page.wait_for_selector('#modal-summary', state='visible', timeout=40000)
         sday = (await page.inner_text('#sum-day')).strip()
         check('LAMA08 shift selesai → ringkasan Hari 1', sday == '1', sday)

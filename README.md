@@ -22,10 +22,11 @@ pointcoffee-web/
 ├── manifest.webmanifest← identitas aplikasi untuk mode PWA (pasang ke layar HP)
 ├── sw.js               ← service worker: game tetap jalan & bisa dibuka offline
 ├── vercel.json         ← konfigurasi deploy Vercel
-├── test_v4.py          ← suite uji otomatis (37 cek) — opsional, butuh Python + Playwright
+├── test_v4.py          ← suite uji otomatis (38 cek) — opsional, butuh Python + Playwright
 ├── README.md
-├── icons/              ← ikon aplikasi (180/192/512 px) untuk layar utama HP
+├── icons/              ← ikon aplikasi hasil dari logo (180/192/512 px + maskable)
 └── assets/
+    ├── logo-point-coffee.png ← LOGO RESMI (dipakai di layar judul & ikon PWA)
     └── menu/           ← 41 foto minuman (500→320px, ringan)
 ```
 
@@ -201,6 +202,27 @@ tetap tersimpan sesuai mode (lokal/online).
 
 > Catatan: file `sw.js`, `manifest.webmanifest`, dan folder `icons/` wajib ikut
 > ter-deploy. Di Vercel tidak perlu pengaturan tambahan — semua ikut terkirim.
+
+---
+
+## 7. Upload file baru → pengguna selalu dapat versi terbaru
+
+Setelah kamu push ke GitHub + Vercel, pengguna **tidak perlu hapus cache manual**.
+Sistemnya begini:
+
+1. **Otomatis (jaringan duluan)** — setiap kali game dibuka, halaman diambil dari
+   server dulu; kalau offline baru pakai cache. File baru langsung terpakai.
+2. **Tombol di aplikasi** — buka **⚙️ Pengaturan → 🔄 Periksa** (bagian
+   *Pembaruan Aplikasi*):
+   - ada update → game **langsung dimuat ulang** dengan versi terbaru;
+   - tidak ada update → muncul pesan **"sudah versi terbaru"**.
+3. **Pemberitahuan diam-diam** — kalau ada versi baru saat pemain sedang membuka
+   game, muncul toast *"Ada update baru! Buka ⚙️ Pengaturan → Periksa."*
+
+**Catatan untuk pengembang:** setiap kali mengirim perubahan besar, naikkan stempel
+`<meta name="app-version" content="...">` di bagian `<head>` index.html dan
+versi `CACHE` di `sw.js` (mis. `point-coffee-v3`) supaya deteksi update makin
+pasti. Tombol Periksa membandingkan stempel ini dengan versi di server.
 
 ---
 
