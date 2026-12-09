@@ -19,10 +19,14 @@ dimainkan dari **HP Android maupun iPhone** lewat browser — satu link untuk se
 ```
 pointcoffee-web/
 ├── index.html          ← seluruh game (HTML + CSS + JS dalam 1 file, Tailwind sudah compile)
+├── manifest.webmanifest← identitas aplikasi untuk mode PWA (pasang ke layar HP)
+├── sw.js               ← service worker: game tetap jalan & bisa dibuka offline
 ├── vercel.json         ← konfigurasi deploy Vercel
+├── test_v4.py          ← suite uji otomatis (35 cek) — opsional, butuh Python + Playwright
 ├── README.md
+├── icons/              ← ikon aplikasi (180/192/512 px) untuk layar utama HP
 └── assets/
-    └── menu/           ← 13 foto minuman (500→320px, ringan)
+    └── menu/           ← 16 foto minuman (500→320px, ringan)
 ```
 
 ---
@@ -169,6 +173,23 @@ Buka `index.html`, cari `const MENU_CATALOG = [...]`:
   Tambahkan juga di `INGREDIENTS`, tombolnya ikut muncul otomatis (grid 5×2).
 - **`imageUrl`** arahkan ke foto di `assets/menu/` (atau URL online).
   Kalau gambar gagal dimuat, otomatis diganti ilustrasi SVG gelas — tidak pernah kosong.
+
+---
+
+## 6. Pasang sebagai aplikasi di HP (PWA)
+
+Game ini sudah PWA — bisa dipasang seperti aplikasi asli di iPhone & Android:
+
+**Android (Chrome):** buka situs → menu ⋮ → **"Tambahkan ke layar utama"** / **"Install app"**.
+
+**iPhone (Safari):** buka situs → tombol Bagikan → **"Tambahkan ke Layar Utama"**.
+
+Setelah terpasang, game terbuka **penuh tanpa browser** (ada ikon kopi sendiri),
+bisa jalan **offline** (service worker `sw.js` menyimpan file game), dan datanya
+tetap tersimpan sesuai mode (lokal/online).
+
+> Catatan: file `sw.js`, `manifest.webmanifest`, dan folder `icons/` wajib ikut
+> ter-deploy. Di Vercel tidak perlu pengaturan tambahan — semua ikut terkirim.
 
 ---
 

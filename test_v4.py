@@ -93,6 +93,10 @@ async def main():
             "document.getElementById('title-cloud-label').textContent.includes('Lokal')", timeout=8000)
         check('LAMA03 mode lokal aktif (tanpa Firebase)', True)
 
+        mani = await page.eval_on_selector_all('link[rel="manifest"]', 'els => els.length')
+        icon = await page.eval_on_selector_all('link[rel="apple-touch-icon"]', 'els => els.length')
+        check('LAMA16 PWA terpasang (manifest + ikon)', mani == 1 and icon == 1, f'mani={mani} icon={icon}')
+
         # ---------- LAMA: register → lobby ----------
         await page.click('#title-auth-actions button:has-text("Daftar Baru")')
         await page.wait_for_selector('#form-register', state='visible')
@@ -145,6 +149,16 @@ async def main():
         await page.wait_for_timeout(350)
         u2 = await canvas_url(page)
         check('BARU03 animasi hidup (frame berubah)', u1 != u2)
+
+        bgpx = await page.evaluate("""() => {
+            const c = document.getElementById('cafe-bg-canvas');
+            if (!c || c.width < 10) return -1;
+            const g = c.getContext('2d');
+            const d = g.getImageData(0, 0, Math.min(c.width, 240), Math.min(c.height, 240)).data;
+            let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 10) n++;
+            return n;
+        }""")
+        check('BARU17 latar kafe studio tergambar', bgpx > 500, f'px={bgpx}')
 
         dlg_vis = await page.evaluate(
             "() => { const d = document.getElementById('order-dialogue'); return !!d && !d.classList.contains('hidden'); }")
