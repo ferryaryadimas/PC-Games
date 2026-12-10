@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="app-version" content="2026-12-09-7">
+    <meta name="app-version" content="2026-12-09-8">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#006241">
@@ -125,6 +125,77 @@
         /* Latar layar pembuka bergaya kafe flagship */
         .title-backdrop {
             background: radial-gradient(circle at 50% 22%, #007d54 0%, #00583a 45%, #003322 100%);
+        }
+
+        /* Latar bergerak: dua kilau cahaya menyapu pelan (transform/opacity saja — ringan) */
+        .title-backdrop::before {
+            content: '';
+            position: absolute;
+            inset: -25%;
+            background:
+                radial-gradient(38% 32% at 32% 24%, rgba(140, 255, 210, 0.16), transparent 62%),
+                radial-gradient(42% 38% at 74% 72%, rgba(255, 208, 120, 0.12), transparent 66%),
+                radial-gradient(30% 26% at 60% 42%, rgba(255, 255, 255, 0.06), transparent 70%);
+            animation: titleGlowDrift 16s ease-in-out infinite alternate;
+            pointer-events: none;
+        }
+        @keyframes titleGlowDrift {
+            from { transform: translate3d(-3%, -2%, 0) scale(1); }
+            to { transform: translate3d(4%, 3%, 0) scale(1.07); }
+        }
+
+        /* Dekorasi melayang di layar awal */
+        .title-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+        .title-fx > * { position: absolute; will-change: transform, opacity; }
+        .fx-bean {
+            bottom: -8%; left: var(--x, 10%); width: 18px; height: 18px;
+            color: rgba(244, 231, 204, 0.55);
+            animation: fxRise var(--dur, 26s) linear var(--delay, 0s) infinite;
+        }
+        .fx-bean svg { width: 100%; height: 100%; display: block; }
+        .fx-bubble {
+            bottom: -6%; left: var(--x, 70%); width: 10px; height: 10px;
+            border: 1.5px solid rgba(255, 255, 255, 0.35); border-radius: 50%;
+            animation: fxRise var(--dur, 24s) linear var(--delay, 0s) infinite;
+        }
+        .fx-spark {
+            top: var(--y, 30%); left: var(--x, 20%); width: 12px; height: 12px;
+            background: radial-gradient(circle, rgba(255, 236, 170, 0.95) 0%, rgba(255, 236, 170, 0) 70%);
+            border-radius: 50%;
+            animation: fxTwinkle var(--dur, 3.4s) ease-in-out var(--delay, 0s) infinite;
+        }
+        .fx-spark::before, .fx-spark::after {
+            content: ''; position: absolute; inset: 0; margin: auto;
+            background: rgba(255, 240, 190, 0.9);
+        }
+        .fx-spark::before { width: 1.5px; height: 100%; }
+        .fx-spark::after { width: 100%; height: 1.5px; }
+        .fx-steam {
+            bottom: 32%; left: var(--x, 48%); width: 26px; height: 46px;
+            border-left: 2px solid rgba(255, 255, 255, 0.26);
+            border-radius: 50%;
+            filter: blur(1px);
+            animation: fxSteam var(--dur, 9s) ease-in-out var(--delay, 0s) infinite;
+        }
+        @keyframes fxRise {
+            0%   { transform: translate3d(0, 12vh, 0) rotate(0deg); opacity: 0; }
+            10%  { opacity: var(--o, 0.45); }
+            50%  { transform: translate3d(var(--dx, 20px), -42vh, 0) rotate(140deg); }
+            90%  { opacity: var(--o, 0.45); }
+            100% { transform: translate3d(calc(var(--dx, 20px) * -0.4), -102vh, 0) rotate(300deg); opacity: 0; }
+        }
+        @keyframes fxTwinkle {
+            0%, 100% { opacity: 0.15; transform: scale(0.75); }
+            50% { opacity: 0.95; transform: scale(1.2); }
+        }
+        @keyframes fxSteam {
+            0% { opacity: 0; transform: translateY(14px) scaleX(0.8); }
+            35% { opacity: 0.55; }
+            100% { opacity: 0; transform: translateY(-52px) scaleX(1.5); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .title-backdrop::before, .title-fx > * { animation: none !important; }
+            .title-fx > * { opacity: 0.3; }
         }
 
         /* Latar dinding kafe bertekstur lembut */
@@ -543,6 +614,23 @@
         <div class="absolute -left-16 top-1/3 w-44 h-44 rounded-full bg-amber-300/10 blur-sm pointer-events-none"></div>
         <div class="absolute right-8 bottom-44 w-24 h-24 rounded-full bg-white/5 pointer-events-none"></div>
 
+        <!-- Dekorasi hidup: biji kopi melayang, kilau bintang, uap & gelembung (ringan: transform/opacity saja) -->
+        <div class="title-fx" aria-hidden="true">
+            <span class="fx-bean" style="--dur:27s;--delay:-3s;--dx:36px;--x:7%;--o:.5"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="5.4" ry="8.4" transform="rotate(35 12 12)" fill="currentColor"/><path d="M8.4 15.6C10.6 13.2 13.4 10.8 15.6 8.4" stroke="rgba(0,45,28,.6)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></span>
+            <span class="fx-bean" style="--dur:33s;--delay:-14s;--dx:-30px;--x:24%;--o:.38"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="5.4" ry="8.4" transform="rotate(-28 12 12)" fill="currentColor"/><path d="M8.4 8.4C10.6 10.8 13.4 13.2 15.6 15.6" stroke="rgba(0,45,28,.6)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></span>
+            <span class="fx-bean" style="--dur:24s;--delay:-19s;--dx:44px;--x:66%;--o:.42"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="5.4" ry="8.4" transform="rotate(52 12 12)" fill="currentColor"/><path d="M8.4 15.6C10.6 13.2 13.4 10.8 15.6 8.4" stroke="rgba(0,45,28,.6)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></span>
+            <span class="fx-bean" style="--dur:36s;--delay:-8s;--dx:-40px;--x:88%;--o:.34"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="5.4" ry="8.4" transform="rotate(15 12 12)" fill="currentColor"/><path d="M8.4 8.4C10.6 10.8 13.4 13.2 15.6 15.6" stroke="rgba(0,45,28,.6)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></span>
+            <span class="fx-spark" style="--x:16%;--y:22%;--dur:3.2s;--delay:-1s"></span>
+            <span class="fx-spark" style="--x:82%;--y:18%;--dur:4.1s;--delay:-2.4s"></span>
+            <span class="fx-spark" style="--x:70%;--y:64%;--dur:3.6s;--delay:-0.6s"></span>
+            <span class="fx-spark" style="--x:30%;--y:72%;--dur:4.4s;--delay:-3.1s"></span>
+            <span class="fx-steam" style="--x:42%;--dur:9s;--delay:-2s"></span>
+            <span class="fx-steam" style="--x:56%;--dur:11s;--delay:-7s"></span>
+            <span class="fx-bubble" style="--dur:23s;--delay:-5s;--dx:-28px;--x:74%;--o:.5"></span>
+            <span class="fx-bubble" style="--dur:29s;--delay:-17s;--dx:32px;--x:48%;--o:.4"></span>
+            <span class="fx-bubble" style="--dur:20s;--delay:-11s;--dx:18px;--x:12%;--o:.45"></span>
+        </div>
+
         <!-- Baris Atas: Status Server / Cloud & Tombol Pengaturan -->
         <header id="title-topbar" class="px-4 pb-2 safe-top flex items-center justify-between gap-2 relative z-10 shrink-0">
             <div class="inline-flex items-center gap-1.5 bg-black/25 border border-white/15 px-3 py-1.5 rounded-full text-[10px] font-bold text-emerald-100">
@@ -550,10 +638,15 @@
                 <span id="title-cloud-label">Menyiapkan Cloud...</span>
             </div>
 
-            <button type="button" onclick="openModal('modal-settings')" title="Pengaturan" class="game-btn flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/20 px-3 py-1.5 rounded-full text-xs font-bold text-white">
-                <span><span data-icon="gear">⚙️</span></span>
-                <span>Pengaturan</span>
-            </button>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" id="title-bgm-btn" onclick="toggleTitleBgm()" title="Musik latar" aria-label="Nyalakan atau matikan musik latar" class="game-btn w-9 h-9 flex items-center justify-center bg-white/15 hover:bg-white/25 border border-white/20 rounded-full text-white p-0 shrink-0">
+                    <span id="title-bgm-icon"></span>
+                </button>
+                <button type="button" onclick="openModal('modal-settings')" title="Pengaturan" class="game-btn flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/20 px-3 py-1.5 rounded-full text-xs font-bold text-white">
+                    <span><span data-icon="gear">⚙️</span></span>
+                    <span>Pengaturan</span>
+                </button>
+            </div>
         </header>
 
         <!-- Bagian Tengah: Emblem Cup Point Coffee & Judul Game -->
@@ -595,9 +688,10 @@
                     </button>
                 </div>
 
-                <div class="text-center pt-1">
-                    <span class="text-[10px] text-emerald-200/75 font-semibold">v1.3 • Web App iOS & Android Ready</span>
-                </div>
+            </div>
+
+            <div class="text-center pt-2">
+                <span id="title-version" class="text-[10px] text-emerald-200/75 font-semibold">Web App iOS &amp; Android Ready</span>
             </div>
 
             <!-- Mode Sudah Login (Jika pemain kembali ke layar awal dari Lobby) -->
@@ -1093,6 +1187,16 @@
                             <div class="text-[10px] text-[#7c695b]">Suara mesin kopi, tuang, dan kasir</div>
                         </div>
                         <button type="button" id="toggle-sfx" onclick="toggleSettingSfx()" class="switch-track on" aria-label="Toggle SFX">
+                            <span class="switch-thumb"></span>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-extrabold text-[#2c1a12]">Musik Latar (BGM)</div>
+                            <div class="text-[10px] text-[#7c695b]">Backsound ceria khas game di layar awal</div>
+                        </div>
+                        <button type="button" id="toggle-bgm" onclick="toggleSettingBgm()" class="switch-track on" aria-label="Toggle BGM">
                             <span class="switch-thumb"></span>
                         </button>
                     </div>
@@ -2131,6 +2235,7 @@
         eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
         eyeoff: '<path d="M4 4l16 16"/><path d="M9.9 5.9A9.8 9.8 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a17.6 17.6 0 01-3.4 4.1M6.6 7.7A16.6 16.6 0 002.5 12S6 18.5 12 18.5c1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/>',
         volume: '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z"/><path d="M15.5 9a4.5 4.5 0 010 6M18 6.5a8 8 0 010 11"/>',
+        volumex: '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z"/><path d="M15.5 9.5l5 5m0-5l-5 5"/>',
         gamepad: '<rect x="3" y="8" width="18" height="10" rx="4"/><path d="M8 12v3M6.5 13.5h3"/><circle cx="16" cy="12.5" r=".7" fill="currentColor" stroke="none"/><circle cx="17.8" cy="14.7" r=".7" fill="currentColor" stroke="none"/>',
         copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M5.5 15.5H5a2 2 0 01-2-2v-8a2 2 0 012-2h8a2 2 0 012 2v.5"/>',
         refresh: '<path d="M20 12a8 8 0 11-2.34-5.66"/><path d="M20 4v4.5h-4.5"/>',
@@ -4239,6 +4344,7 @@
     function createDefaultSettings() {
         return {
             sfx: true,
+            bgm: true,
             volume: 80,
             haptic: true,
             showHints: true,
@@ -4797,6 +4903,7 @@
     };
 
     window.enterLobby = function () {
+        bgmStop();
         document.getElementById('screen-title').classList.add('hidden');
         document.getElementById('screen-game').classList.add('hidden');
         document.getElementById('screen-lobby').classList.remove('hidden');
@@ -4816,6 +4923,10 @@
         const logged = Boolean(currentSession);
         document.getElementById('title-auth-actions').classList.toggle('hidden', logged);
         document.getElementById('title-logged-actions').classList.toggle('hidden', !logged);
+        refreshTitleVersion();
+        const bgmIcon = document.getElementById('title-bgm-icon');
+        if (bgmIcon) bgmIcon.innerHTML = icon(settings.bgm ? 'volume' : 'volumex');
+        bgmEnsure();
 
         if (logged) {
             document.getElementById('title-welcome-name').textContent = profile.baristaName;
@@ -4926,6 +5037,148 @@
         } catch (e) { /* abaikan */ }
     }
 
+    /* ===== BGM LAYAR AWAL — musik kafe prosedural (Web Audio, tanpa file, loop4 bar @104 BPM) ===== */
+    const BGM_BPM = 104;
+    const BGM_STEP_DUR = 60 / BGM_BPM / 2;   // satu langkah = nada seperdelapan
+    const BGM_STEPS = 32;                    //4 bar ×8 langkah
+    const BGM_MELODY = { // langkah → [midi, durasi-langkah] — melodi music box ceria
+        0: [76, 2], 2: [79, 1], 3: [81, 2], 5: [79, 1], 6: [76, 2],
+        8: [74, 2], 10: [76, 1], 11: [79, 2], 13: [76, 1], 14: [74, 2],
+        16: [72, 2], 18: [76, 1], 19: [79, 2], 21: [81, 1], 22: [79, 2],
+        24: [76, 2], 26: [74, 1], 27: [76, 1], 28: [79, 2], 30: [81, 1], 31: [84, 1]
+    };
+    const BGM_CHORDS = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]]; // C Am F G
+    const BGM_BASS = [[48, 55], [45, 52], [41, 48], [43, 50]];                 // akar + kuint per bar
+    const BGM = { timer: null, nextTime: 0, step: 0, master: null, noiseBuf: null, scheduled: 0 };
+
+    function bgmMidiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+    function bgmPluck(ctx, freq, t, dur, vol, type) {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + 0.014);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g);
+        g.connect(BGM.master);
+        osc.start(t);
+        osc.stop(t + dur + 0.06);
+    }
+
+    function bgmShaker(ctx, t, vol) {
+        if (!BGM.noiseBuf) {
+            const len = Math.floor(ctx.sampleRate * 0.06);
+            BGM.noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+            const d = BGM.noiseBuf.getChannelData(0);
+            for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = BGM.noiseBuf;
+        const filt = ctx.createBiquadFilter();
+        filt.type = 'highpass';
+        filt.frequency.value = 5200;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(Math.max(0.0002, vol), t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+        src.connect(filt);
+        filt.connect(g);
+        g.connect(BGM.master);
+        src.start(t);
+    }
+
+    function bgmScheduleStep(step, t) {
+        const ctx = audioCtx;
+        if (!ctx) return;
+        const volScale = Math.max(0, settings.volume) / 100;
+        if (volScale <= 0) return;
+        const bar = Math.floor(step / 8) % 4;
+        const inBar = step % 8;
+        const mel = BGM_MELODY[step];
+        if (mel) bgmPluck(ctx, bgmMidiToFreq(mel[0]), t, mel[1] * BGM_STEP_DUR * 0.95, 0.055 * volScale, 'triangle');
+        if (inBar === 0 || inBar === 4) {
+            bgmPluck(ctx, bgmMidiToFreq(BGM_BASS[bar][inBar === 0 ? 0 : 1]), t, BGM_STEP_DUR * 3.4, 0.05 * volScale, 'triangle');
+        }
+        if (inBar === 0) {
+            BGM_CHORDS[bar].forEach(m => bgmPluck(ctx, bgmMidiToFreq(m), t + 0.02, BGM_STEP_DUR * 7.4, 0.016 * volScale, 'sine'));
+        }
+        bgmShaker(ctx, t, (inBar % 2 === 0 ? 0.02 : 0.011) * volScale);
+        BGM.scheduled++;
+    }
+
+    function bgmTick() {
+        try {
+            const ctx = audioCtx;
+            if (!ctx || ctx.state !== 'running') return;
+            while (BGM.nextTime < ctx.currentTime + 0.18) {
+                bgmScheduleStep(BGM.step, Math.max(BGM.nextTime, ctx.currentTime + 0.02));
+                BGM.nextTime += BGM_STEP_DUR;
+                BGM.step = (BGM.step + 1) % BGM_STEPS;
+            }
+        } catch (e) { /* jangan pernah bikin error console */ }
+    }
+
+    function bgmEnsure() {
+        try {
+            if (!settings.bgm || settings.volume <= 0) return;
+            const titleEl = document.getElementById('screen-title');
+            if (!titleEl || titleEl.classList.contains('hidden')) return;
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            if (!BGM.master) {
+                BGM.master = ctx.createGain();
+                BGM.master.gain.value = 0.9;
+                BGM.master.connect(ctx.destination);
+            }
+            if (BGM.timer) return;
+            BGM.nextTime = ctx.currentTime + 0.1;
+            BGM.step = 0;
+            BGM.timer = setInterval(bgmTick, 60);
+            bgmTick();
+        } catch (e) { /* abaikan */ }
+    }
+
+    function bgmStop() {
+        if (BGM.timer) {
+            clearInterval(BGM.timer);
+            BGM.timer = null;
+        }
+    }
+
+    function refreshTitleVersion() {
+        const el = document.getElementById('title-version');
+        if (!el) return;
+        const meta = document.querySelector('meta[name="app-version"]');
+        const v = meta && meta.content ? meta.content : '';
+        el.textContent = v ? `build ${v} • Web App iOS & Android Ready` : 'Web App iOS & Android Ready';
+    }
+
+    window.toggleTitleBgm = function () {
+        settings.bgm = !settings.bgm;
+        scheduleSettingsSave();
+        if (settings.bgm) { playSound('tap'); bgmEnsure(); } else { bgmStop(); }
+        renderTitleScreen();
+    };
+
+    window.toggleSettingBgm = function () {
+        settings.bgm = !settings.bgm;
+        renderSettingsUI();
+        if (settings.bgm) { playSound('tap'); bgmEnsure(); } else bgmStop();
+        scheduleSettingsSave();
+    };
+
+    // Musik menyala pada sentuhan pertama (kebijakan autoplay) & saat tab aktif kembali
+    document.addEventListener('pointerdown', () => {
+        if (!document.getElementById('screen-title').classList.contains('hidden')) bgmEnsure();
+    }, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') bgmStop();
+        else bgmEnsure();
+    });
+    window.__BGM = BGM; // pegangan debug/verifikasi
+
     function triggerHaptic(ms = 10) {
         if (!settings.haptic) return;
         try {
@@ -4944,6 +5197,7 @@
 
     function renderSettingsUI() {
         setSwitchUI('toggle-sfx', settings.sfx);
+        setSwitchUI('toggle-bgm', settings.bgm);
         setSwitchUI('toggle-haptic', settings.haptic);
         setSwitchUI('toggle-hints', settings.showHints);
         setSwitchUI('toggle-tutorial', settings.tutorialEnabled);
