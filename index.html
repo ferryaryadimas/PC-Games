@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="app-version" content="2026-12-09-5">
+    <meta name="app-version" content="2026-12-09-6">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#006241">
@@ -921,10 +921,10 @@
         <div class="bg-[#f5efe4] px-3 pt-2 safe-bottom border-t border-[#e2d6c3] shrink-0 space-y-2">
             <div class="grid grid-cols-2 gap-2">
                 <button type="button" id="btn-cup-iced" onclick="selectCup('iced')" class="game-btn bg-white border-2 border-sky-400 py-2 rounded-xl text-[11px] font-extrabold text-sky-900 flex items-center justify-center gap-1.5 shadow-sm">
-                    <span><span data-icon="ice">🧊</span></span> Gelas Es (Iced)
+                    <span><span data-icon="ice" data-fill="#7dd3fc">🧊</span></span> Gelas Es (Iced)
                 </button>
                 <button type="button" id="btn-cup-hot" onclick="selectCup('hot')" class="game-btn bg-white border-2 border-amber-400 py-2 rounded-xl text-[11px] font-extrabold text-amber-900 flex items-center justify-center gap-1.5 shadow-sm">
-                    <span><span data-icon="flame">🔥</span></span> Gelas Panas (Hot)
+                    <span><span data-icon="flame" data-fill="#fb923c">🔥</span></span> Gelas Panas (Hot)
                 </button>
             </div>
 
@@ -2149,8 +2149,8 @@
         calendar: '<rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8.5 14h.01M12 14h.01M15.5 14h.01M8.5 17.5h.01M12 17.5h.01"/>',
         target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>'
     };
-    function icon(name, cls) {
-        return `<svg class="icn${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVG_ICONS[name] || ''}</svg>`;
+    function icon(name, cls, fill) {
+        return `<svg class="icn${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" fill="${fill || 'none'}"${fill ? ' fill-opacity="0.5"' : ''} stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVG_ICONS[name] || ''}</svg>`;
     }
     function esc(s) {
         return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2158,33 +2158,33 @@
     function fillStaticIcons() {
         document.querySelectorAll('[data-icon]').forEach(el => {
             const k = el.getAttribute('data-icon');
-            if (SVG_ICONS[k]) el.innerHTML = icon(k);
+            if (SVG_ICONS[k]) el.innerHTML = icon(k, '', el.getAttribute('data-fill') || '');
         });
     }
     fillStaticIcons();
 
     const INGREDIENTS = {
-        water:          { id: 'water',          name: 'Air Panas',    short: 'Air',      icon: icon('droplet'), color: '#bae6fd' },
-        ice:            { id: 'ice',            name: 'Es Batu',      short: 'Es Batu',  icon: icon('ice'), color: '#e0f2fe' },
-        milk:           { id: 'milk',           name: 'Susu Segar',   short: 'Susu',     icon: icon('carton'), color: '#fff8ec' },
-        palm_sugar:     { id: 'palm_sugar',     name: 'Gula Aren',    short: 'Gula Aren',icon: icon('jar'), color: '#9a4d17' },
-        caramel:        { id: 'caramel',        name: 'Karamel',      short: 'Karamel',  icon: icon('pudding'), color: '#d97706' },
-        chocolate:      { id: 'chocolate',      name: 'Cokelat',      short: 'Cokelat',  icon: icon('chocolate'), color: '#5c2d19' },
-        jelly:          { id: 'jelly',          name: 'Coffee Jelly', short: 'Jelly',    icon: icon('jelly'), color: '#271710' },
-        condensed_milk: { id: 'condensed_milk', name: 'Susu Manis',   short: 'SKM',      icon: icon('can'), color: '#fde68a' },
-        pistachio:      { id: 'pistachio',      name: 'Pistachio',    short: 'Pistachio',icon: icon('nut'), color: '#86c579' },
-        lychee:         { id: 'lychee',         name: 'Lychee',       short: 'Lychee',   icon: icon('lychee'), color: '#fbcfe8' },
-        matcha:         { id: 'matcha',         name: 'Matcha',       short: 'Matcha',    icon: icon('bowl'), color: '#7cb342' },
-        teh:         { id: 'teh',         name: 'Teh',       short: 'Teh',    icon: icon('leaf'), color: '#a16207' },
-        lemon:         { id: 'lemon',         name: 'Lemon',       short: 'Lemon',    icon: icon('lemon'), color: '#eab308' },
-        peach:         { id: 'peach',         name: 'Peach',       short: 'Peach',    icon: icon('peach'), color: '#fb923c' },
-        jahe:         { id: 'jahe',         name: 'Jahe',       short: 'Jahe',    icon: icon('ginger'), color: '#d97706' },
-        kiwi:         { id: 'kiwi',         name: 'Kiwi',       short: 'Kiwi',    icon: icon('kiwi'), color: '#84cc16' },
-        alpukat:         { id: 'alpukat',         name: 'Alpukat',       short: 'Alpukat',    icon: icon('avocado'), color: '#65a30d' },
-        oreo:         { id: 'oreo',         name: 'Oreo',       short: 'Oreo',    icon: icon('oreo'), color: '#374151' },
-        berry:         { id: 'berry',         name: 'Berry',       short: 'Berry',    icon: icon('berry'), color: '#e11d48' },
-        pandan:         { id: 'pandan',         name: 'Pandan',       short: 'Pandan',    icon: icon('pandan'), color: '#15803d' },
-        almond:         { id: 'almond',         name: 'Almond',       short: 'Almond',    icon: icon('nut'), color: '#d6b370' },
+        water:          { id: 'water',          name: 'Air Panas',    short: 'Air',      icon: icon('droplet', '', '#bae6fd'), color: '#bae6fd' },
+        ice:            { id: 'ice',            name: 'Es Batu',      short: 'Es Batu',  icon: icon('ice', '', '#e0f2fe'), color: '#e0f2fe' },
+        milk:           { id: 'milk',           name: 'Susu Segar',   short: 'Susu',     icon: icon('carton', '', '#fff8ec'), color: '#fff8ec' },
+        palm_sugar:     { id: 'palm_sugar',     name: 'Gula Aren',    short: 'Gula Aren',icon: icon('jar', '', '#9a4d17'), color: '#9a4d17' },
+        caramel:        { id: 'caramel',        name: 'Karamel',      short: 'Karamel',  icon: icon('pudding', '', '#d97706'), color: '#d97706' },
+        chocolate:      { id: 'chocolate',      name: 'Cokelat',      short: 'Cokelat',  icon: icon('chocolate', '', '#5c2d19'), color: '#5c2d19' },
+        jelly:          { id: 'jelly',          name: 'Coffee Jelly', short: 'Jelly',    icon: icon('jelly', '', '#271710'), color: '#271710' },
+        condensed_milk: { id: 'condensed_milk', name: 'Susu Manis',   short: 'SKM',      icon: icon('can', '', '#fde68a'), color: '#fde68a' },
+        pistachio:      { id: 'pistachio',      name: 'Pistachio',    short: 'Pistachio',icon: icon('nut', '', '#86c579'), color: '#86c579' },
+        lychee:         { id: 'lychee',         name: 'Lychee',       short: 'Lychee',   icon: icon('lychee', '', '#fbcfe8'), color: '#fbcfe8' },
+        matcha:         { id: 'matcha',         name: 'Matcha',       short: 'Matcha',    icon: icon('bowl', '', '#7cb342'), color: '#7cb342' },
+        teh:         { id: 'teh',         name: 'Teh',       short: 'Teh',    icon: icon('leaf', '', '#a16207'), color: '#a16207' },
+        lemon:         { id: 'lemon',         name: 'Lemon',       short: 'Lemon',    icon: icon('lemon', '', '#eab308'), color: '#eab308' },
+        peach:         { id: 'peach',         name: 'Peach',       short: 'Peach',    icon: icon('peach', '', '#fb923c'), color: '#fb923c' },
+        jahe:         { id: 'jahe',         name: 'Jahe',       short: 'Jahe',    icon: icon('ginger', '', '#d97706'), color: '#d97706' },
+        kiwi:         { id: 'kiwi',         name: 'Kiwi',       short: 'Kiwi',    icon: icon('kiwi', '', '#84cc16'), color: '#84cc16' },
+        alpukat:         { id: 'alpukat',         name: 'Alpukat',       short: 'Alpukat',    icon: icon('avocado', '', '#65a30d'), color: '#65a30d' },
+        oreo:         { id: 'oreo',         name: 'Oreo',       short: 'Oreo',    icon: icon('oreo', '', '#374151'), color: '#374151' },
+        berry:         { id: 'berry',         name: 'Berry',       short: 'Berry',    icon: icon('berry', '', '#e11d48'), color: '#e11d48' },
+        pandan:         { id: 'pandan',         name: 'Pandan',       short: 'Pandan',    icon: icon('pandan', '', '#15803d'), color: '#15803d' },
+        almond:         { id: 'almond',         name: 'Almond',       short: 'Almond',    icon: icon('nut', '', '#d6b370'), color: '#d6b370' },
     };
 
     /* =========================================================
@@ -4800,7 +4800,7 @@
 
         if (logged) {
             document.getElementById('title-welcome-name').textContent = profile.baristaName;
-            document.getElementById('title-welcome-meta').innerHTML = `Hari ${profile.day} • ${formatRp(profile.money)} • ${icon('star')} ${profile.totalStars}`;
+            document.getElementById('title-welcome-meta').innerHTML = `Hari ${profile.day} • ${formatRp(profile.money)} • ${icon('star', '', '#f59e0b')} ${profile.totalStars}`;
             const typeBadge = document.getElementById('title-account-type');
             typeBadge.textContent = currentSession.type === 'guest' ? 'Tamu' : currentSession.type === 'google' ? 'Google' : 'Akun';
         }
@@ -5054,16 +5054,16 @@
     }
 
     const ACHIEVEMENTS = [
-        { id: 'first_cup',     icon: icon('cup'), name: 'Cangkir Pertama',  desc: 'Sajikan minuman pertamamu',      check: s => s.cups >= 1 },
-        { id: 'cups_10',       icon: icon('medal'), name: '10 Cangkir',       desc: 'Jual total 10 cangkir',          check: s => s.cups >= 10 },
-        { id: 'cups_100',      icon: icon('trophy'), name: '100 Cangkir',      desc: 'Jual total 100 cangkir',         check: s => s.cups >= 100 },
-        { id: 'money_500k',    icon: icon('coin'), name: 'Dompet Tebal',     desc: 'Kumpulkan saldo Rp500rb',        check: s => s.money >= 500000 },
-        { id: 'money_1jt',     icon: icon('gem'), name: 'Jutawan Kopi',     desc: 'Kumpulkan saldo Rp1.000.000',    check: s => s.money >= 1000000 },
-        { id: 'day_7',         icon: icon('calendar'), name: 'Seminggu Penuh',   desc: 'Capai Hari ke-7',                check: s => s.day >= 7 },
-        { id: 'perfect_shift', icon: icon('star'), name: 'Shift Sempurna',   desc: 'Raih 3 bintang dalam satu shift', check: s => s.perfect >= 1 },
-        { id: 'combo_10',      icon: icon('flame'), name: 'Combo x10',        desc: 'Capai kombo x10',                check: s => s.combo >= 10 },
-        { id: 'rich_shift',    icon: icon('target'), name: 'Shift Hebat',      desc: 'Omzet satu shift Rp150rb',       check: s => s.bestRev >= 150000 },
-        { id: 'all_menu',      icon: icon('unlock'), name: 'Menu Lengkap',     desc: 'Buka semua 55 menu (Hari 6)',    check: s => s.day >= 6 }
+        { id: 'first_cup',     icon: icon('cup', '', '#d97706'), name: 'Cangkir Pertama',  desc: 'Sajikan minuman pertamamu',      check: s => s.cups >= 1 },
+        { id: 'cups_10',       icon: icon('medal', '', '#f59e0b'), name: '10 Cangkir',       desc: 'Jual total 10 cangkir',          check: s => s.cups >= 10 },
+        { id: 'cups_100',      icon: icon('trophy', '', '#f59e0b'), name: '100 Cangkir',      desc: 'Jual total 100 cangkir',         check: s => s.cups >= 100 },
+        { id: 'money_500k',    icon: icon('coin', '', '#f59e0b'), name: 'Dompet Tebal',     desc: 'Kumpulkan saldo Rp500rb',        check: s => s.money >= 500000 },
+        { id: 'money_1jt',     icon: icon('gem', '', '#8b5cf6'), name: 'Jutawan Kopi',     desc: 'Kumpulkan saldo Rp1.000.000',    check: s => s.money >= 1000000 },
+        { id: 'day_7',         icon: icon('calendar', '', '#0ea5e9'), name: 'Seminggu Penuh',   desc: 'Capai Hari ke-7',                check: s => s.day >= 7 },
+        { id: 'perfect_shift', icon: icon('star', '', '#f59e0b'), name: 'Shift Sempurna',   desc: 'Raih 3 bintang dalam satu shift', check: s => s.perfect >= 1 },
+        { id: 'combo_10',      icon: icon('flame', '', '#f97316'), name: 'Combo x10',        desc: 'Capai kombo x10',                check: s => s.combo >= 10 },
+        { id: 'rich_shift',    icon: icon('target', '', '#ef4444'), name: 'Shift Hebat',      desc: 'Omzet satu shift Rp150rb',       check: s => s.bestRev >= 150000 },
+        { id: 'all_menu',      icon: icon('unlock', '', '#10b981'), name: 'Menu Lengkap',     desc: 'Buka semua 55 menu (Hari 6)',    check: s => s.day >= 6 }
     ];
 
     function evaluateAchievements() {
@@ -5079,7 +5079,7 @@
         const news = ACHIEVEMENTS.filter(a => !profile.achievements[a.id] && a.check(st));
         if (news.length) {
             news.forEach(a => { profile.achievements[a.id] = Date.now(); });
-            showToast(news.length === 1 ? ` ${icon('medal')} Lencana baru: ${news[0].icon} ${news[0].name}!` : ` ${icon('medal')} ${news.length} lencana baru terbuka!`);
+            showToast(news.length === 1 ? ` ${icon('medal', '', '#f59e0b')} Lencana baru: ${news[0].icon} ${news[0].name}!` : ` ${icon('medal', '', '#f59e0b')} ${news.length} lencana baru terbuka!`);
             Promise.resolve(saveAccountData()).catch(() => {});
         }
         return news;
@@ -5182,7 +5182,7 @@
         document.getElementById('btn-start-day').textContent = profile.day;
         document.getElementById('lobby-money').textContent = formatRp(profile.money);
         document.getElementById('lobby-total-cups').textContent = `${profile.totalCupsServed} Cup`;
-        document.getElementById('lobby-stars').innerHTML = `${icon('star')} ${profile.totalStars}`;
+        document.getElementById('lobby-stars').innerHTML = `${icon('star', '', '#f59e0b')} ${profile.totalStars}`;
         document.getElementById('lobby-target-day').textContent = profile.day;
         document.getElementById('lobby-target-amount').textContent = formatRp(getDailyTarget(profile.day));
         document.getElementById('lobby-featured-name').textContent = featured.name;
@@ -5222,7 +5222,7 @@
             const locked = unlockDay > profile.day;
             return `
                 <button type="button" onclick="openDrinkDetail('${drink.id}')" class="game-btn relative bg-[#f8f5ef] hover:bg-[#efe8dc] rounded-2xl p-2 flex flex-col items-center text-center border ${isFeatured ? 'border-emerald-500 ring-1 ring-emerald-300' : 'border-[#ece4d8]'}" style="${locked ? 'opacity:.5;filter:grayscale(.6)' : ''}">
-                    ${isFeatured ? `<span class="absolute top-1.5 right-1.5 text-[8px] bg-[#006241] text-white px-1.5 py-0.5 rounded-full font-extrabold">${icon('star')}</span>` : ''}
+                    ${isFeatured ? `<span class="absolute top-1.5 right-1.5 text-[8px] bg-[#006241] text-white px-1.5 py-0.5 rounded-full font-extrabold">${icon('star', '', '#f59e0b')}</span>` : ''}
                     ${locked ? `<span class="absolute top-1.5 right-1.5 text-[8px] bg-red-600 text-white px-1.5 py-0.5 rounded-full font-extrabold z-10">${icon('lock')} H${unlockDay}</span>` : ''}
                     <span class="self-start text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded ${drink.temp === 'iced' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-800'}">
                         ${drink.temp === 'iced' ? 'ICED' : 'HOT'}
@@ -5287,7 +5287,7 @@
                                 : `<span class="text-[10px] font-extrabold text-[#006241] shrink-0">${formatRp(drink.price)}</span>`}
                         </div>
                         <div class="text-[10px] font-bold text-[#5e4b3d] mt-0.5 leading-snug">
-                            ${drink.temp === 'iced' ? `${icon('ice')} Gelas Es` : `${icon('flame')} Gelas Panas`} • ${icon('cup')} ${drink.shots}× Shot • ${ingText}
+                            ${drink.temp === 'iced' ? `${icon('ice', '', '#7dd3fc')} Gelas Es` : `${icon('flame', '', '#fb923c')} Gelas Panas`} • ${icon('cup', '', '#d97706')} ${drink.shots}× Shot • ${ingText}
                         </div>
                     </div>
                 </div>
@@ -5355,7 +5355,7 @@
         let modifier = null;
         if (!shift.tutorialActive) {
             if (order.id === featuredDrinkId) {
-                modifier = { type: 'featured', label: icon('star') + ' UNGGULAN +5RB', bonus: 5000 };
+                modifier = { type: 'featured', label: icon('star', '', '#f59e0b') + ' UNGGULAN +5RB', bonus: 5000 };
             } else if ((profile.day >= 2 || shift.servedCount >= 2) && Math.random() < 0.35) {
                 if (order.temp === 'iced' && order.ingredients.includes('ice') && Math.random() < 0.5) {
                     modifier = { type: 'no_ice', label: icon('ban') + ' TANPA ES +3RB', bonus: 3000 };
@@ -5419,7 +5419,7 @@
             extraBadgesHtml += `<span id="order-process-badge" class="order-extra-badge text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-teal-100 text-teal-700 border border-teal-300">${order.processes.map(k => `${MACHINES[k].icon} ${MACHINES[k].short}`).join(' • ')}</span>`;
         }
         if (order.note) {
-            extraBadgesHtml += `<span class="order-extra-badge text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 border border-purple-300">${icon('cup')} ${order.note}</span>`;
+            extraBadgesHtml += `<span class="order-extra-badge text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 border border-purple-300">${icon('cup', '', '#d97706')} ${order.note}</span>`;
         }
         if (extraBadgesHtml) modBadge.insertAdjacentHTML('afterend', extraBadgesHtml);
         renderMachineRack();
@@ -5544,12 +5544,12 @@
             shift.cup.ingredients.includes('jelly')
         );
 
-        titleEl.innerHTML = shift.cup.temp === 'iced' ? `${icon('ice')} Gelas Es (Iced)` : `${icon('flame')} Gelas Panas (Hot)`;
+        titleEl.innerHTML = shift.cup.temp === 'iced' ? `${icon('ice', '', '#7dd3fc')} Gelas Es (Iced)` : `${icon('flame', '', '#fb923c')} Gelas Panas (Hot)`;
         renderMachineRack();
 
         const badges = [];
         if (shift.cup.shots > 0) {
-            badges.push(`<span class="text-[9px] font-extrabold bg-[#3d2314] text-amber-200 px-1.5 py-0.5 rounded-md">${icon('cup')} ${shift.cup.shots}× Shot</span>`);
+            badges.push(`<span class="text-[9px] font-extrabold bg-[#3d2314] text-amber-200 px-1.5 py-0.5 rounded-md">${icon('cup', '', '#d97706')} ${shift.cup.shots}× Shot</span>`);
         }
         (shift.cup.processes || []).forEach(pk => {
             const mc = MACHINES[pk];
@@ -5581,14 +5581,14 @@
         if (!shift.cup || shift.cup.temp !== order.temp) {
             const cupBtn = document.getElementById(order.temp === 'iced' ? 'btn-cup-iced' : 'btn-cup-hot');
             if (cupBtn) cupBtn.classList.add('tutorial-highlight');
-            banner.innerHTML = `${icon('bulb')} Langkah 1: Tap ${order.temp === 'iced' ? `${icon('ice')} Gelas Es (Iced)` : `${icon('flame')} Gelas Panas (Hot)`}`;
+            banner.innerHTML = `${icon('bulb')} Langkah 1: Tap ${order.temp === 'iced' ? `${icon('ice', '', '#7dd3fc')} Gelas Es (Iced)` : `${icon('flame', '', '#fb923c')} Gelas Panas (Hot)`}`;
             return;
         }
 
         if (shift.cup.shots < order.shots) {
             if (shift.espressoShotsReady > 0) {
                 document.getElementById('btn-pour').classList.add('tutorial-highlight');
-                banner.innerHTML = `${icon('bulb')} Langkah 2: Tap ${icon('cup')} Tuang untuk memasukkan Espresso (${shift.cup.shots}/${order.shots})`;
+                banner.innerHTML = `${icon('bulb')} Langkah 2: Tap ${icon('cup', '', '#d97706')} Tuang untuk memasukkan Espresso (${shift.cup.shots}/${order.shots})`;
             } else {
                 document.getElementById('btn-brew').classList.add('tutorial-highlight');
                 banner.innerHTML = `${icon('bulb')} Langkah 2: Tap ${icon('gear')} Brew di mesin Espresso`;
@@ -5617,10 +5617,10 @@
     }
 
     const MACHINES = {
-        tea:   { key: 'tea',   id: 'machine-tea',   icon: icon('teapot'), label: 'Seduh Teh',   short: 'Teh',    dur: 1.6 },
-        blend: { key: 'blend', id: 'machine-blend', icon: icon('blender'), label: 'Blender',      short: 'Blender', dur: 2.2 },
-        shake: { key: 'shake', id: 'machine-shake', icon: icon('shaker'), label: 'Shaker',       short: 'Shaker', dur: 1.8 },
-        froth: { key: 'froth', id: 'machine-froth', icon: icon('frother'), label: 'Steam Susu',   short: 'Susu',   dur: 1.6 },
+        tea:   { key: 'tea',   id: 'machine-tea',   icon: icon('teapot', '', '#fbbf24'), label: 'Seduh Teh',   short: 'Teh',    dur: 1.6 },
+        blend: { key: 'blend', id: 'machine-blend', icon: icon('blender', '', '#fbbf24'), label: 'Blender',      short: 'Blender', dur: 2.2 },
+        shake: { key: 'shake', id: 'machine-shake', icon: icon('shaker', '', '#fbbf24'), label: 'Shaker',       short: 'Shaker', dur: 1.8 },
+        froth: { key: 'froth', id: 'machine-froth', icon: icon('frother', '', '#fbbf24'), label: 'Steam Susu',   short: 'Susu',   dur: 1.6 },
     };
 
     function renderMachineRack() {
@@ -5918,7 +5918,7 @@
 
         await saveAccountData();
 
-        document.getElementById('sum-stars').innerHTML = starsEarned > 0 ? icon('star').repeat(starsEarned) : icon('cup');
+        document.getElementById('sum-stars').innerHTML = starsEarned > 0 ? icon('star', '', '#f59e0b').repeat(starsEarned) : icon('cup');
         document.getElementById('sum-day').textContent = completedDay;
         document.getElementById('sum-next-day').textContent = profile.day;
         document.getElementById('sum-subtitle').textContent = totalEarned >= target
@@ -5931,7 +5931,7 @@
 
         const sumAch = document.getElementById('sum-achievements');
         if (newAch && newAch.length) {
-            sumAch.innerHTML = icon('medal') + ' ' + newAch.map(a => `${a.icon} ${a.name}`).join(' • ');
+            sumAch.innerHTML = icon('medal', '', '#f59e0b') + ' ' + newAch.map(a => `${a.icon} ${a.name}`).join(' • ');
             sumAch.classList.remove('hidden');
         } else {
             sumAch.classList.add('hidden');
@@ -6005,7 +6005,7 @@
             : 'text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-amber-100 text-amber-800';
 
         const steps = [
-            `1. Pilih ${drink.temp === 'iced' ? `${icon('ice')} Gelas Es (Iced)` : `${icon('flame')} Gelas Panas (Hot)`}`,
+            `1. Pilih ${drink.temp === 'iced' ? `${icon('ice', '', '#7dd3fc')} Gelas Es (Iced)` : `${icon('flame', '', '#fb923c')} Gelas Panas (Hot)`}`,
             `2. Brew & Tuang ${icon('cup')} ${drink.shots}× Espresso Shot`,
             ...drink.ingredients.map((id, i) => `${i + 3}. Masukkan ${INGREDIENTS[id].icon} ${INGREDIENTS[id].name}`)
         ];
@@ -6045,7 +6045,7 @@
         document.getElementById('stat-best-shift').textContent = formatRp(profile.bestShiftRevenue);
         document.getElementById('stat-max-combo').textContent = `x${profile.maxComboEver}`;
         document.getElementById('stat-total-cups').textContent = `${profile.totalCupsServed} Cup`;
-        document.getElementById('stat-total-stars').innerHTML = `${icon('star')} ${profile.totalStars}`;
+        document.getElementById('stat-total-stars').innerHTML = `${icon('star', '', '#f59e0b')} ${profile.totalStars}`;
 
         const achGotN = Object.keys(profile.achievements || {}).length;
         document.getElementById('stat-ach-count').textContent = `${achGotN}/${ACHIEVEMENTS.length}`;
