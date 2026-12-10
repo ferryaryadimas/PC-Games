@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="app-version" content="2026-12-09-6">
+    <meta name="app-version" content="2026-12-09-7">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#006241">
@@ -110,7 +110,6 @@
         }
         html.tiny-app .ingredients-grid { max-height: 76px; }
         html.tiny-app #order-card { padding: 7px; }
-        html.tiny-app #order-hint,
         html.tiny-app #dialogue-text {
             display: -webkit-box;
             -webkit-box-orient: vertical;
@@ -288,6 +287,26 @@
         .switch-track.off {
             background-color: #d6ccc0;
         }
+
+        /* Chip bahan di kartu pesanan: nama panjang tampil penuh (wrap, tanpa ellipsis) */
+        #order-hint { line-height: 1.55; }
+        .ing-chip {
+            display: inline-block;
+            background: #f6f1e7;
+            border: 1px solid #e8dfd0;
+            border-radius: 999px;
+            padding: 1px 7px;
+            margin-top: 2px;
+            font-size: 9px;
+            font-weight: 800;
+            color: #5d4b3f;
+            line-height: 1.5;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+        .ing-chip-shots { background: #fdf3e0; border-color: #f0dcc3; color: #92400e; }
+        .ing-chip-label { font-weight: 800; color: #006241; }
+        .proc-note { font-weight: 700; color: #7c695b; }
 
         /* Grid 5 Kolom x 2 Baris terkunci rapi agar tidak pernah turun jadi 1 kolom */
         .ingredients-grid {
@@ -845,7 +864,7 @@
                             </div>
 
                             <h3 id="order-name" class="font-display text-sm font-bold text-[#2c1a12] leading-tight mt-0.5 truncate">Iced Palm Sugar Latte</h3>
-                            <p id="order-hint" class="text-[10px] text-[#6d5a4d] leading-snug mt-0.5 line-clamp-2">
+                            <p id="order-hint" class="text-[10px] text-[#6d5a4d] leading-snug mt-0.5">
                                 Es Batu + Gula Aren + Susu Segar + 2× Espresso
                             </p>
                         </div>
@@ -909,7 +928,7 @@
                     <div class="flex-1 min-w-0 flex flex-col justify-center">
                         <div class="text-[9px] font-extrabold uppercase tracking-wider text-[#8c7867]">Isi Gelasmu</div>
                         <div id="active-cup-title" class="text-xs font-extrabold text-[#2c1a12] truncate mt-0.5">Belum pilih gelas</div>
-                        <div id="active-cup-tags" class="flex flex-wrap gap-1 mt-1 max-h-12 overflow-hidden">
+                        <div id="active-cup-tags" class="flex flex-wrap gap-1 mt-1">
                             <span class="text-[9px] text-[#8a7768] italic">Tap Gelas Es / Panas dulu</span>
                         </div>
                     </div>
@@ -5426,11 +5445,11 @@
 
         const hintEl = document.getElementById('order-hint');
         const procList = (order.processes || []);
-        const procPrefix = procList.length ? `Siapkan dulu: ${procList.map(k => `${MACHINES[k].icon} ${MACHINES[k].label}`).join(' → ')} • ` : '';
+        const procPrefix = procList.length ? `<span class="proc-note">Siapkan dulu: ${procList.map(k => `${MACHINES[k].icon} ${MACHINES[k].label}`).join(' → ')}</span><br>` : '';
         if (settings.showHints || shift.tutorialActive) {
-            const hintParts = expectedIngs.map(id => INGREDIENTS[id].name);
-            hintParts.push(`${expectedShots}× Espresso`);
-            hintEl.innerHTML = `${procPrefix}Racik: ${hintParts.join(' + ')}`;
+            const hintParts = expectedIngs.map(id => `<span class="ing-chip">${esc(INGREDIENTS[id].name)}</span>`);
+            hintParts.push(`<span class="ing-chip ing-chip-shots">${expectedShots}× Espresso</span>`);
+            hintEl.innerHTML = `${procPrefix}<span class="ing-chip-label">Racik:</span> ${hintParts.join(' + ')}`;
         } else {
             hintEl.innerHTML = `${procPrefix}${icon('flame')} Mode Hafalan (+2rb/cup) — Tap gambar untuk intip resep`;
         }

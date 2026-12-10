@@ -6,7 +6,7 @@
      diperbarui di latar (stale-while-revalidate).
    • Tombol "🔄 Periksa" di Pengaturan membersihkan cache + reload
      bila ada versi baru; kalau tidak ada, muncul keterangan. */
-const CACHE = 'point-coffee-v5';
+const CACHE = 'point-coffee-v6';
 const CORE = ['./', 'index.html', 'manifest.webmanifest',
   'assets/logo-point-coffee.png',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'];
