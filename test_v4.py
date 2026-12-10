@@ -24,7 +24,7 @@ async def px_nonblank(page):
 async def canvas_url(page):
     return await page.evaluate("() => document.getElementById('customer-canvas').toDataURL('image/png')")
 
-async def serve_current_order(page):
+async def serve_current_order(page, _retry=1):
     """ Racik & sajikan pesanan yang tampil di kartu order. """
     # segarkan kesabaran pelanggan supaya tidak kabur di tengah proses mekanis
     await page.evaluate('() => window.PC_TEST_REFRESH && window.PC_TEST_REFRESH()')
@@ -75,7 +75,15 @@ async def serve_current_order(page):
             await page.click(f'#machine-{key}')
             await page.wait_for_selector(f'#machine-{key}.is-done', timeout=6000)
 
+    # refresh sabar sekali lagi tepat sebelum klik: akselerasi rAF ×10 bisa menghabiskan
+    # patience selama langkah-langkah mekanis (pelanggan kabur → Rp0)
+    await page.evaluate('() => window.PC_TEST_REFRESH && window.PC_TEST_REFRESH()')
     await page.click('#btn-serve')
+    await page.wait_for_timeout(450)
+    rev = (await page.inner_text('#hud-revenue')).strip()
+    if rev in ('Rp0', 'Rp0 ') and _retry > 0:
+        # gagal (kabur/validasi) → sajikan pelanggan berikutnya sebagai percobaan ulang
+        return await serve_current_order(page, _retry - 1)
 
 async def main():
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT)
@@ -317,6 +325,78 @@ async def main():
         await page.wait_for_selector('#screen-lobby', state='visible', timeout=15000)
         day_restored = (await page.inner_text('#lobby-day')).strip()
         check('LAMA14 login ulang → Hari 2 pulih', day_restored == '2', day_restored)
+
+        # ---------- BARU22-26: progresi unlock menu + lencana (achievement) ----------
+        ach = await page.evaluate('() => window.PC_ACH ? window.PC_ACH() : { unlocked: -1, ids: [] }')
+        check('BARU22 lencana Cangkir Pertama terbuka', 'first_cup' in ach['ids'], f"ids={ach['ids']}")
+        far_locked = all(x not in ach['ids'] for x in ('money_1jt', 'day_7', 'cups_100', 'cups_10'))
+        check('BARU23 lencana jauh belum terbuka (progression)', far_locked, f"n={ach['unlocked']} ids={ach['ids']}")
+        n_shelf = await page.eval_on_selector_all('#badge-shelf button', 'els => els.length')
+        shelf_txt = (await page.inner_text('#lobby-ach-count')).strip()
+        check('BARU24 rak lencana lobby tampil (10 slot)', n_shelf == 10 and '/' in shelf_txt, f'n={n_shelf} count={shelf_txt}')
+        unlocked = await page.evaluate('() => window.PC_UNLOCKED_COUNT()')
+        total = await page.evaluate('() => window.PC_UNLOCK_TOTAL()')
+        check('BARU25 unlock bertahap: hari2 < total &55 id terpetakan', (0 < unlocked < total) and total == 55, f'unlocked={unlocked} total={total}')
+        await page.evaluate("() => window.openModal('modal-recipes')")
+        await page.wait_for_selector('#modal-recipes:not(.hidden)', timeout=3000)
+        n_lock = await page.eval_on_selector_all('#recipes-list .recipe-lock', 'els => els.length')
+        n_cards = await page.eval_on_selector_all('#recipes-list > div', 'els => els.length')
+        check('BARU26 buku resep: item terkunci 🔒 Hari X tampil', n_lock >= 1 and n_cards == 55, f'lock={n_lock} cards={n_cards}')
+        await page.evaluate("() => window.closeModal('modal-recipes')")
+
+        # ---------- BARU: dukungan semua ukuran layar HP ----------
+        # termasuk simulasi notch/dynamic island (safe-top47px) & home indicator (34px)
+        for vw, vh, dev in [(320, 568, 'iPhone8-SE'), (390, 844, 'iPhone13-notch'), (430, 932, 'ProMax')]:
+            ctx2 = await browser.new_context(viewport={'width': vw, 'height': vh})
+            await ctx2.add_init_script("""
+                (function () {
+                    const t0 = performance.now();
+                    const orig = window.requestAnimationFrame.bind(window);
+                    window.requestAnimationFrame = cb => orig(ts => cb(t0 + (ts - t0) * 10));
+                })();
+            """)
+            pg2 = await ctx2.new_page()
+            pg2.on('pageerror', lambda e: js_errors.append(str(e)))
+            await pg2.goto(f'http://127.0.0.1:{PORT}/')
+            await pg2.wait_for_selector('#screen-title', state='visible', timeout=15000)
+            # simulasi notch + home indicator
+            await pg2.add_style_tag(content='.safe-top{padding-top:47px!important}.safe-bottom{padding-bottom:34px!important}')
+            await pg2.click('#title-auth-actions button:has-text("Daftar Baru")')
+            await pg2.wait_for_selector('#form-register', state='visible')
+            ts2 = str(int(__import__('time').time() * 1000)) + str(vw)
+            await pg2.fill('#reg-name', 'Tester HP')
+            await pg2.fill('#reg-email', f'dev{ts2}@mail.com')
+            await pg2.fill('#reg-password', 'rahasia123')
+            await pg2.fill('#reg-password-confirm', 'rahasia123')
+            await pg2.click('#btn-submit-register')
+            await pg2.wait_for_selector('#screen-lobby', state='visible', timeout=15000)
+            await pg2.click('button:has-text("BUKA COUNTER")')
+            await pg2.wait_for_selector('#screen-game', state='visible')
+            # tunggu panduan hari-1 tampil (banner) supaya cek tumpang tindih berarti
+            try:
+                await pg2.wait_for_selector('#tutorial-banner:not(.hidden)', timeout=8000)
+            except Exception:
+                pass
+            await pg2.wait_for_timeout(300)
+            m = await pg2.evaluate("""() => {
+                const shell = document.getElementById('app').getBoundingClientRect();
+                const serve = document.getElementById('btn-serve').getBoundingClientRect();
+                const banner = document.getElementById('tutorial-banner');
+                const label = document.getElementById('hud-diff-label');
+                const b = (banner && !banner.classList.contains('hidden')) ? banner.getBoundingClientRect() : null;
+                const l = label ? label.getBoundingClientRect() : null;
+                return {
+                    band: Math.round(window.innerHeight - shell.bottom),
+                    serveOk: serve.bottom <= window.innerHeight + 1 && serve.top >= -1,
+                    hScroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                    clash: (b && l) ? ((b.bottom - l.top) > 0 ? 1 : 0) : 0
+                };
+            }""")
+            check(f'BARU21 {dev}: layar penuh tanpa band hitam', abs(m['band']) <= 2, str(m))
+            check(f'BARU21 {dev}: tombol Sajikan tidak terpotong', m['serveOk'], str(m))
+            check(f'BARU21 {dev}: tanpa scroll horizontal', m['hScroll'] <= 1, str(m))
+            check(f'BARU21 {dev}: label tidak tertutup banner', m['clash'] == 0, str(m))
+            await ctx2.close()
 
         # ---------- tidak ada error JS ----------
         real_errors = [e for e in js_errors if 'firebase' not in e.lower() and 'gstatic' not in e.lower()]

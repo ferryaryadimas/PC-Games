@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="app-version" content="2026-12-09-2">
+    <meta name="app-version" content="2026-12-09-5">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#006241">
@@ -51,9 +51,9 @@
             padding: 0;
             width: 100%;
             height: 100%;
-            height: 100dvh;
-            overflow: hidden;
-            background: #10201a;
+            height: var(--app-h, 100dvh);
+            overflow: clip;
+            background: #002417;
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
             color: var(--pc-brown);
             touch-action: manipulation;
@@ -68,7 +68,7 @@
             width: 100%;
             max-width: 440px;
             height: 100%;
-            height: 100dvh;
+            height: var(--app-h, 100dvh);
             margin: 0 auto;
             background: var(--pc-cream);
             position: relative;
@@ -88,6 +88,39 @@
 
         #toast-box {
             bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+        }
+
+        /* ===== ADAPTASI SEMUA UKURAN HP (iPhone8 s/d18 Pro Max & Android) ===== */
+        /* Layar sedang/pendek (≤860px): komponen dirapatkan supaya area
+           pelanggan (kartu pesanan) tidak tertutup banner karena notch. */
+        html.compact-app .ingredients-grid { max-height: 98px; }
+        html.compact-app .machine-rack { margin-bottom: 4px; }
+        html.compact-app .wood-counter { padding-top: 6px; padding-bottom: 6px; }
+        html.compact-app #order-card { padding: 8px; }
+
+        /* Layar sangat pendek (≤640px, mis. iPhone8/SE568px):
+           seluruh isi bingkai diskalakan agar muat tanpa terpotong. */
+        html.tiny-app .app-shell {
+            transform: scale(0.74);
+            transform-origin: top left;
+            margin: 0;
+            width: calc(100% / 0.74);
+            height: calc(var(--app-h, 100dvh) / 0.74);
+            max-width: none;
+        }
+        html.tiny-app .ingredients-grid { max-height: 76px; }
+        html.tiny-app #order-card { padding: 7px; }
+        html.tiny-app #order-hint,
+        html.tiny-app #dialogue-text {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 1;
+            overflow: hidden;
+        }
+
+        /* HP lebar (Pro Max dst): tampilan full tanpa bingkai samping. */
+        @media (max-width: 520px) {
+            .app-shell { max-width: none; }
         }
 
         /* Latar layar pembuka bergaya kafe flagship */
@@ -427,9 +460,58 @@
                 transform: translate(var(--dx, 0px), var(--dy, 160px)) rotate(var(--rot, 360deg)) scale(0.6);
             }
         }
-    </style>
+    
+        /* ===== ANTI-AI CORE: ikon SVG, font display, grain & vignette ===== */
+        .icn { width: 1em; height: 1em; display: inline-block; vertical-align: -0.125em; flex-shrink: 0; }
+        .font-display { font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif; font-weight: 600; letter-spacing: 0.01em; }
+        #fx-grain {
+            position: fixed; inset: 0; pointer-events: none; z-index: 2147483646; opacity: 0.055;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+        #fx-vignette {
+            position: fixed; inset: 0; pointer-events: none; z-index: 2147483645;
+            background: radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(26,14,6,0.16) 100%);
+        }
+</style>
 </head>
 <body>
+
+<script>
+/* Sinkronkan tinggi aplikasi dengan layar yang benar-benar terlihat.
+   iOS Safari & PWA kadang melaporkan viewport unit (100dvh) yang meleset
+   sehingga muncul band hitam di bawah. Solusi: ukur langsung lalu simpan
+   ke variabel --app-h (mode standalone pakai layar penuh). */
+(function () {
+    function setAppHeight() {
+        var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+            || window.navigator.standalone === true;
+        var h = 0;
+        if (standalone) {
+            h = Math.max(window.innerHeight || 0, (window.screen && window.screen.height) || 0);
+        } else {
+            h = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 0;
+        }
+        if (h > 0) {
+            h = Math.round(h);
+            document.documentElement.style.setProperty('--app-h', h + 'px');
+            document.documentElement.classList.toggle('compact-app', h <= 860);
+            document.documentElement.classList.toggle('tiny-app', h <= 640);
+        }
+    }
+    setAppHeight();
+    // pengaman: body tak boleh ter-scroll (auto-scroll fokus memindahkan layout tiny)
+    window.addEventListener('scroll', function () {
+        if (document.body.scrollTop || document.body.scrollLeft || document.documentElement.scrollTop || document.documentElement.scrollLeft) {
+            document.body.scrollTop = 0; document.body.scrollLeft = 0;
+            document.documentElement.scrollTop = 0; document.documentElement.scrollLeft = 0;
+            window.scrollTo(0, 0);
+        }
+    }, true);
+    window.addEventListener('resize', setAppHeight);
+    window.addEventListener('orientationchange', function () { setTimeout(setAppHeight, 300); });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', setAppHeight);
+})();
+</script>
 
 <div class="app-shell" id="app">
 
@@ -450,7 +532,7 @@
             </div>
 
             <button type="button" onclick="openModal('modal-settings')" title="Pengaturan" class="game-btn flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/20 px-3 py-1.5 rounded-full text-xs font-bold text-white">
-                <span>⚙️</span>
+                <span><span data-icon="gear">⚙️</span></span>
                 <span>Pengaturan</span>
             </button>
         </header>
@@ -458,7 +540,7 @@
         <!-- Bagian Tengah: Emblem Cup Point Coffee & Judul Game -->
         <main class="flex-1 flex flex-col items-center justify-center px-6 text-center relative z-10">
             <div class="inline-flex items-center gap-1.5 bg-white/10 border border-white/20 px-3 py-1 rounded-full text-[10px] font-extrabold tracking-widest uppercase text-amber-200 mb-4">
-                <span>☕</span> Coffee Series Edition
+                <span><span data-icon="cup">☕</span></span> Coffee Series Edition
             </div>
 
             <!-- Logo Resmi Point Coffee (file: assets/logo-point-coffee.png) -->
@@ -481,16 +563,16 @@
             <!-- Mode Belum Login (Tampil saat pertama kali buka game) -->
             <div id="title-auth-actions" class="space-y-2.5">
                 <button type="button" onclick="openAuthModal('login')" class="game-btn btn-gold w-full py-3.5 rounded-2xl text-[#2c1a12] font-display text-base font-bold tracking-wide flex items-center justify-center gap-2">
-                    <span>🔑</span>
+                    <span><span data-icon="key">🔑</span></span>
                     <span>MASUK (LOGIN)</span>
                 </button>
 
                 <div class="grid grid-cols-2 gap-2.5">
                     <button type="button" onclick="openAuthModal('register')" class="game-btn bg-white text-[#006241] py-3 rounded-2xl font-display text-sm font-bold shadow-md flex items-center justify-center gap-1.5">
-                        <span>📝</span> Daftar Baru
+                        <span><span data-icon="write">📝</span></span> Daftar Baru
                     </button>
                     <button type="button" onclick="loginAsGuest()" class="game-btn bg-white/15 hover:bg-white/20 border border-white/25 text-white py-3 rounded-2xl font-display text-sm font-bold flex items-center justify-center gap-1.5">
-                        <span>👤</span> Mode Tamu
+                        <span><span data-icon="user">👤</span></span> Mode Tamu
                     </button>
                 </div>
 
@@ -503,7 +585,7 @@
             <div id="title-logged-actions" class="hidden space-y-2.5">
                 <div class="bg-white/12 border border-white/20 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-9 h-9 rounded-xl bg-amber-300/20 border border-amber-200/40 flex items-center justify-center text-lg shrink-0">🧑‍🍳</div>
+                        <div class="w-9 h-9 rounded-xl bg-amber-300/20 border border-amber-200/40 flex items-center justify-center text-lg shrink-0"><span data-icon="chef">🧑‍🍳</span></div>
                         <div class="min-w-0 text-left">
                             <div id="title-welcome-name" class="text-xs font-extrabold text-white truncate">Barista Point</div>
                             <div id="title-welcome-meta" class="text-[10px] text-emerald-200 truncate">Hari 1 • Rp0</div>
@@ -513,16 +595,16 @@
                 </div>
 
                 <button type="button" onclick="enterLobby()" class="game-btn btn-gold w-full py-3.5 rounded-2xl text-[#2c1a12] font-display text-base font-bold tracking-wide flex items-center justify-center gap-2">
-                    <span>▶️</span>
+                    <span><span data-icon="play">▶️</span></span>
                     <span>LANJUTKAN BERMAIN</span>
                 </button>
 
                 <div class="grid grid-cols-2 gap-2.5">
                     <button type="button" onclick="openModal('modal-settings')" class="game-btn bg-white/15 border border-white/25 text-white py-2.5 rounded-2xl font-bold text-xs flex items-center justify-center gap-1.5">
-                        <span>⚙️</span> Pengaturan
+                        <span><span data-icon="gear">⚙️</span></span> Pengaturan
                     </button>
                     <button type="button" onclick="logoutAccount()" class="game-btn bg-red-500/20 border border-red-300/35 text-red-100 py-2.5 rounded-2xl font-bold text-xs flex items-center justify-center gap-1.5">
-                        <span>🚪</span> Ganti Akun
+                        <span><span data-icon="logout">🚪</span></span> Ganti Akun
                     </button>
                 </div>
             </div>
@@ -542,17 +624,17 @@
             <!-- Baris 1: Pangkat, Menu Utama & Pengaturan -->
             <div id="lobby-topbar" class="flex items-center justify-between gap-2 relative z-10 mb-3">
                 <div class="inline-flex items-center gap-1.5 bg-white/15 border border-white/15 px-2.5 py-1 rounded-full min-w-0">
-                    <span class="text-xs shrink-0">🏅</span>
+                    <span class="text-xs shrink-0"><span data-icon="medal">🏅</span></span>
                     <span id="lobby-rank-badge" class="text-[10px] font-extrabold tracking-wide text-amber-200 uppercase truncate">Trainee Barista</span>
                 </div>
 
                 <div class="flex items-center gap-1.5 shrink-0">
                     <button type="button" onclick="goToTitleScreen()" title="Menu Utama" class="game-btn bg-black/25 hover:bg-black/35 px-2.5 py-1 rounded-full border border-white/15 text-[10px] font-bold text-white">
-                        🏠 Awal
+                        <span data-icon="home">🏠</span> Awal
                     </button>
                     <button type="button" onclick="openModal('modal-settings')" title="Pengaturan & Akun" class="game-btn flex items-center gap-1 bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-full border border-white/20 text-[10px] font-bold text-white">
                         <span id="cloud-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                        <span>⚙️</span>
+                        <span><span data-icon="gear">⚙️</span></span>
                     </button>
                 </div>
             </div>
@@ -561,7 +643,7 @@
             <div class="flex items-center justify-between gap-3 relative z-10 mb-3">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-2xl shrink-0 shadow-inner">
-                        🧑‍🍳
+                        <span data-icon="chef">🧑‍🍳</span>
                     </div>
                     <div class="min-w-0">
                         <div id="lobby-account-email" class="text-[10px] font-bold text-emerald-200 leading-none truncate">Mode Tamu</div>
@@ -590,7 +672,7 @@
                 </div>
                 <div class="bg-black/20 border border-white/10 rounded-xl py-2 px-1.5">
                     <div class="text-[9px] text-emerald-200/90 uppercase font-semibold">Total Bintang</div>
-                    <div id="lobby-stars" class="text-xs font-extrabold text-amber-300 mt-0.5">⭐ 0</div>
+                    <div id="lobby-stars" class="text-xs font-extrabold text-amber-300 mt-0.5"><span data-icon="star">⭐</span> 0</div>
                 </div>
             </div>
         </header>
@@ -601,7 +683,7 @@
             <div class="grid grid-cols-2 gap-2 shrink-0">
                 <div class="bg-white rounded-2xl p-2.5 border border-[#e6dfd3] flex items-center gap-2 shadow-sm">
                     <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-base shrink-0">
-                        🎯
+                        <span data-icon="target">🎯</span>
                     </div>
                     <div class="min-w-0">
                         <div class="text-[9px] font-bold uppercase text-[#8a7768] leading-none">Target Hari <span id="lobby-target-day">1</span></div>
@@ -611,7 +693,7 @@
 
                 <button type="button" onclick="openFeaturedDrinkDetail()" class="game-btn bg-gradient-to-r from-emerald-50 to-[#e6f4ee] rounded-2xl p-2.5 border border-[#b9dfcd] flex items-center gap-2 text-left shadow-sm">
                     <div class="w-8 h-8 rounded-xl bg-[#006241] text-white flex items-center justify-center text-sm shrink-0">
-                        ⭐
+                        <span data-icon="star">⭐</span>
                     </div>
                     <div class="min-w-0">
                         <div class="text-[9px] font-extrabold uppercase text-[#006241] leading-none">Unggulan +5rb</div>
@@ -620,12 +702,21 @@
                 </button>
             </div>
 
+            <!-- Rak Lencana (Achievement) -->
+            <div class="shrink-0 bg-white rounded-2xl px-2.5 py-2 border border-[#e6dfd3] shadow-sm flex items-center gap-2">
+                <div class="shrink-0">
+                    <div class="text-[9px] font-bold uppercase text-[#8a7768] leading-none"><span data-icon="medal">🏅</span> Lencana</div>
+                    <div id="lobby-ach-count" class="text-[10px] font-extrabold text-[#006241] mt-1">0/10</div>
+                </div>
+                <div id="badge-shelf" class="flex-1 min-w-0 flex items-center gap-1.5" style="overflow-x:auto"></div>
+            </div>
+
             <!-- Katalog Coffee Series (Semua 12 Menu Terbuka) -->
             <div class="flex-1 min-h-0 bg-white rounded-2xl p-3 border border-[#e6dfd3] shadow-sm flex flex-col">
                 <div class="flex items-center justify-between gap-2 mb-2 shrink-0">
                     <div>
                         <h2 class="text-xs font-extrabold text-[#2c1a12]">Katalog Coffee Series</h2>
-                        <p class="text-[10px] text-[#8a7768]">Tap minuman untuk lihat urutan racikan</p>
+                        <p class="text-[10px] text-[#8a7768]">Tap minuman untuk lihat urutan racikan • <span id="lobby-unlock-progress" class="font-extrabold text-[#006241]">10/55 terbuka</span></p>
                     </div>
                     <span id="lobby-menu-count" class="text-[10px] font-extrabold bg-[#e6f4ee] text-[#006241] px-2 py-0.5 rounded-full shrink-0">12 Menu</span>
                 </div>
@@ -636,10 +727,10 @@
                         Semua (12)
                     </button>
                     <button type="button" id="filter-iced" onclick="setLobbyFilter('iced')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[#f3ede2] text-[#5c493c]">
-                        🧊 Iced (8)
+                        <span data-icon="ice">🧊</span> Iced (8)
                     </button>
                     <button type="button" id="filter-hot" onclick="setLobbyFilter('hot')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[#f3ede2] text-[#5c493c]">
-                        🔥 Hot (4)
+                        <span data-icon="flame">🔥</span> Hot (4)
                     </button>
                 </div>
 
@@ -653,19 +744,19 @@
         <!-- TOMBOL AKSI UTAMA BAWAH -->
         <footer class="px-3.5 pt-2 safe-bottom bg-[#f8f5ef] border-t border-[#e8dfd1] shrink-0 space-y-2">
             <button type="button" onclick="startShift()" class="game-btn btn-green w-full py-3.5 rounded-2xl text-white font-display text-base font-bold tracking-wide flex items-center justify-center gap-2">
-                <span>☕</span>
+                <span><span data-icon="cup">☕</span></span>
                 <span>BUKA COUNTER • SHIFT HARI <span id="btn-start-day">1</span></span>
             </button>
 
             <div class="grid grid-cols-3 gap-2">
                 <button type="button" onclick="openModal('modal-recipes')" class="game-btn bg-white border border-[#dfd5c7] py-2 rounded-xl text-[#2c1a12] font-bold text-[11px] flex items-center justify-center gap-1">
-                    <span>📖</span> Resep
+                    <span><span data-icon="book">📖</span></span> Resep
                 </button>
                 <button type="button" onclick="openModal('modal-stats')" class="game-btn bg-white border border-[#dfd5c7] py-2 rounded-xl text-[#2c1a12] font-bold text-[11px] flex items-center justify-center gap-1">
-                    <span>🏆</span> Rekor
+                    <span><span data-icon="trophy">🏆</span></span> Rekor
                 </button>
                 <button type="button" onclick="openModal('modal-settings')" class="game-btn bg-white border border-[#dfd5c7] py-2 rounded-xl text-[#006241] font-bold text-[11px] flex items-center justify-center gap-1">
-                    <span>⚙️</span> Pengaturan
+                    <span><span data-icon="gear">⚙️</span></span> Pengaturan
                 </button>
             </div>
         </footer>
@@ -682,7 +773,7 @@
                 <div class="flex items-center gap-1.5 min-w-0">
                     <span class="bg-white/15 px-2 py-1 rounded-lg text-[10px] font-extrabold shrink-0">H<span id="hud-day">1</span></span>
                     <div id="hud-timer-box" class="bg-black/25 px-2.5 py-1 rounded-lg text-xs font-extrabold flex items-center gap-1 shrink-0">
-                        <span>⏱</span>
+                        <span><span data-icon="clock">⏱</span></span>
                         <span id="hud-timer">01:30</span>
                     </div>
                 </div>
@@ -694,10 +785,10 @@
                     </div>
 
                     <button type="button" onclick="openRecipesDuringShift()" title="Buku Resep" class="game-btn w-8 h-8 rounded-lg bg-white/15 border border-white/15 flex items-center justify-center text-sm">
-                        📖
+                        <span data-icon="book">📖</span>
                     </button>
                     <button type="button" onclick="pauseShift()" title="Jeda Shift" class="game-btn w-8 h-8 rounded-lg bg-white/15 border border-white/15 flex items-center justify-center text-sm">
-                        ⏸
+                        <span data-icon="pause">⏸</span>
                     </button>
                 </div>
             </div>
@@ -713,10 +804,10 @@
 
         <!-- BANNER RUSH HOUR & PANDUAN CEPAT -->
         <div id="rush-banner" class="hidden rush-badge-anim text-white text-[10px] font-extrabold text-center py-1 px-3 tracking-wide shrink-0">
-            🔥 RUSH HOUR! Pembeli ramai — Bonus Tips 2× Lipat!
+            <span data-icon="flame">🔥</span> RUSH HOUR! Pembeli ramai — Bonus Tips 2× Lipat!
         </div>
         <div id="tutorial-banner" class="hidden bg-amber-100 border-b border-amber-300 text-amber-950 text-[10px] font-bold text-center py-1 px-3 shrink-0">
-            💡 Panduan: Ikuti tombol yang berkedip kuning!
+            <span data-icon="bulb">💡</span> Panduan: Ikuti tombol yang berkedip kuning!
         </div>
 
         <!-- AREA PELANGGAN & BALON PESANAN -->
@@ -800,10 +891,10 @@
 
                     <div class="grid grid-cols-2 gap-1.5">
                         <button type="button" id="btn-brew" onclick="startBrewEspresso()" class="game-btn btn-amber py-1.5 rounded-lg text-[10px] font-extrabold text-white">
-                            ⚙️ Brew
+                            <span data-icon="gear">⚙️</span> Brew
                         </button>
                         <button type="button" id="btn-pour" onclick="pourEspressoShot()" class="game-btn bg-[#006241] hover:bg-[#007a52] py-1.5 rounded-lg text-[10px] font-extrabold text-white border border-emerald-500/40">
-                            ☕ Tuang
+                            <span data-icon="cup">☕</span> Tuang
                         </button>
                     </div>
                 </div>
@@ -811,7 +902,7 @@
                 <!-- Gelas Racikan Aktif -->
                 <div class="col-span-7 bg-[#fbf8f2] rounded-2xl p-2 border border-[#e4d8c6] shadow-inner flex items-center gap-2 min-w-0">
                     <div id="active-cup-visual" class="w-16 h-20 rounded-xl border-2 border-dashed border-[#cbbba4] bg-[#f4ede2] flex flex-col items-center justify-center shrink-0 p-1 text-center">
-                        <span class="text-lg">🥤</span>
+                        <span class="text-lg"><span data-icon="cup">🥤</span></span>
                         <span class="text-[8px] font-bold text-[#8a7562] leading-tight mt-0.5">Pilih Gelas</span>
                     </div>
 
@@ -830,10 +921,10 @@
         <div class="bg-[#f5efe4] px-3 pt-2 safe-bottom border-t border-[#e2d6c3] shrink-0 space-y-2">
             <div class="grid grid-cols-2 gap-2">
                 <button type="button" id="btn-cup-iced" onclick="selectCup('iced')" class="game-btn bg-white border-2 border-sky-400 py-2 rounded-xl text-[11px] font-extrabold text-sky-900 flex items-center justify-center gap-1.5 shadow-sm">
-                    <span>🧊</span> Gelas Es (Iced)
+                    <span><span data-icon="ice">🧊</span></span> Gelas Es (Iced)
                 </button>
                 <button type="button" id="btn-cup-hot" onclick="selectCup('hot')" class="game-btn bg-white border-2 border-amber-400 py-2 rounded-xl text-[11px] font-extrabold text-amber-900 flex items-center justify-center gap-1.5 shadow-sm">
-                    <span>🔥</span> Gelas Panas (Hot)
+                    <span><span data-icon="flame">🔥</span></span> Gelas Panas (Hot)
                 </button>
             </div>
 
@@ -841,10 +932,10 @@
 
             <div class="grid grid-cols-12 gap-2 pt-0.5">
                 <button type="button" onclick="trashCup()" class="col-span-4 game-btn btn-red py-3 rounded-xl text-white font-display text-xs font-bold flex items-center justify-center gap-1">
-                    <span>🗑️</span> Buang
+                    <span><span data-icon="trash"><span data-icon="trash">🗑</span>️</span></span> Buang
                 </button>
                 <button type="button" id="btn-serve" onclick="serveDrink()" class="col-span-8 game-btn btn-green py-3 rounded-xl text-white font-display text-sm font-bold tracking-wide flex items-center justify-center gap-1.5">
-                    <span>✅</span> SAJIKAN MINUMAN!
+                    <span><span data-icon="check">✅</span></span> SAJIKAN MINUMAN!
                 </button>
             </div>
         </div>
@@ -858,7 +949,7 @@
             <!-- Header Modal Auth -->
             <div class="bg-gradient-to-r from-[#006241] to-[#00462e] text-white px-5 py-4 flex items-center justify-between shrink-0">
                 <div>
-                    <h2 id="auth-modal-title" class="font-display text-lg font-bold">🔑 Masuk Akun Barista</h2>
+                    <h2 id="auth-modal-title" class="font-display text-lg font-bold"><span data-icon="key">🔑</span> Masuk Akun Barista</h2>
                     <p id="auth-modal-sub" class="text-[11px] text-emerald-100">Simpan & muat progres shift otomatis</p>
                 </div>
                 <button type="button" onclick="closeModal('modal-auth')" class="game-btn w-8 h-8 rounded-full bg-white/15 flex items-center justify-center font-bold text-xs">✕</button>
@@ -894,12 +985,12 @@
                         <div class="relative">
                             <input id="login-password" type="password" autocomplete="current-password" required placeholder="Masukkan kata sandi"
                                    class="w-full bg-[#f8f5ef] border border-[#ddd1bf] rounded-xl pl-3.5 pr-10 py-2.5 text-xs font-bold text-[#2c1a12] focus:outline-none focus:border-[#006241] focus:bg-white">
-                            <button type="button" onclick="togglePasswordVisibility('login-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-[#7c695b] p-1">👁️</button>
+                            <button type="button" onclick="togglePasswordVisibility('login-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-[#7c695b] p-1"><span data-icon="eye">👁️</span></button>
                         </div>
                     </div>
 
                     <button type="submit" id="btn-submit-login" class="game-btn btn-green w-full py-3 rounded-2xl text-white font-display text-sm font-bold tracking-wide">
-                        Masuk ke Counter ☕
+                        Masuk ke Counter <span data-icon="cup">☕</span>
                     </button>
                 </form>
 
@@ -922,7 +1013,7 @@
                         <div class="relative">
                             <input id="reg-password" type="password" autocomplete="new-password" required minlength="6" placeholder="Buat kata sandi"
                                    class="w-full bg-[#f8f5ef] border border-[#ddd1bf] rounded-xl pl-3.5 pr-10 py-2.5 text-xs font-bold text-[#2c1a12] focus:outline-none focus:border-[#006241] focus:bg-white">
-                            <button type="button" onclick="togglePasswordVisibility('reg-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-[#7c695b] p-1">👁️</button>
+                            <button type="button" onclick="togglePasswordVisibility('reg-password', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-[#7c695b] p-1"><span data-icon="eye">👁️</span></button>
                         </div>
                     </div>
 
@@ -950,7 +1041,7 @@
                         <span>Akun Google</span>
                     </button>
                     <button type="button" onclick="loginAsGuest()" class="game-btn bg-[#f3ede2] hover:bg-[#eae0d0] py-2.5 px-2 rounded-xl text-[11px] font-extrabold text-[#4a392d] flex items-center justify-center gap-1.5">
-                        <span>👤</span>
+                        <span><span data-icon="user">👤</span></span>
                         <span>Mode Tamu</span>
                     </button>
                 </div>
@@ -965,7 +1056,7 @@
         <div class="bg-white rounded-3xl w-full max-w-sm max-h-[86dvh] flex flex-col shadow-2xl animate-pop-in overflow-hidden">
             <div class="bg-[#006241] text-white px-5 py-3.5 flex items-center justify-between shrink-0">
                 <div>
-                    <h2 class="font-display text-lg font-bold">⚙️ Pengaturan Game</h2>
+                    <h2 class="font-display text-lg font-bold"><span data-icon="gear">⚙️</span> Pengaturan Game</h2>
                     <p class="text-[10px] text-emerald-100">Audio, gameplay, dan kelola akun</p>
                 </div>
                 <button type="button" onclick="closeSettingsModal()" class="game-btn w-8 h-8 rounded-full bg-white/15 flex items-center justify-center font-bold text-xs">✕</button>
@@ -975,7 +1066,7 @@
 
                 <!-- BAGIAN 1: AUDIO & GETARAN -->
                 <div class="bg-[#f8f5ef] border border-[#ebe3d6] rounded-2xl p-3.5 space-y-3">
-                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#006241]">🔊 Audio & Respons Sentuh</div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#006241]"><span data-icon="volume">🔊</span> Audio & Respons Sentuh</div>
 
                     <div class="flex items-center justify-between">
                         <div>
@@ -1009,19 +1100,19 @@
 
                 <!-- BAGIAN 2: GAMEPLAY & KESULITAN -->
                 <div class="bg-[#f8f5ef] border border-[#ebe3d6] rounded-2xl p-3.5 space-y-3">
-                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#006241]">🎮 Gameplay & Tantangan</div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#006241]"><span data-icon="gamepad">🎮</span> Gameplay & Tantangan</div>
 
                     <div>
                         <div class="text-xs font-extrabold text-[#2c1a12] mb-1.5">Mode Kesulitan Shift</div>
                         <div class="grid grid-cols-3 gap-1.5">
                             <button type="button" id="diff-relaxed" onclick="setDifficulty('relaxed')" class="py-2 rounded-xl text-[11px] font-bold bg-white border border-[#dfd5c7] text-[#5c493c]">
-                                ☕ Santai
+                                <span data-icon="cup">☕</span> Santai
                             </button>
                             <button type="button" id="diff-normal" onclick="setDifficulty('normal')" class="py-2 rounded-xl text-[11px] font-extrabold bg-[#006241] text-white border border-[#006241]">
-                                ⭐ Normal
+                                <span data-icon="star">⭐</span> Normal
                             </button>
                             <button type="button" id="diff-pro" onclick="setDifficulty('pro')" class="py-2 rounded-xl text-[11px] font-bold bg-white border border-[#dfd5c7] text-[#5c493c]">
-                                🔥 Pro
+                                <span data-icon="flame">🔥</span> Pro
                             </button>
                         </div>
                         <p id="diff-desc" class="text-[10px] text-[#7c695b] mt-1.5">Kecepatan standar & seimbang untuk semua pemain.</p>
@@ -1051,7 +1142,7 @@
                 <!-- BAGIAN 3: AKUN & PENYIMPANAN -->
                 <div id="settings-account-section" class="bg-[#f8f5ef] border border-[#ebe3d6] rounded-2xl p-3.5 space-y-3">
                     <div class="flex items-center justify-between">
-                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#006241]">🧑‍🍳 Akun & Data Save</div>
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#006241]"><span data-icon="chef">🧑‍🍳</span> Akun & Data Save</div>
                         <span id="settings-sync-pill" class="text-[9px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Cloud Siap</span>
                     </div>
 
@@ -1059,7 +1150,7 @@
                     <div id="settings-not-logged" class="space-y-2">
                         <p class="text-[11px] text-[#6d5a4d]">Belum ada akun yang masuk. Daftar atau login untuk menyimpan progres permainanmu.</p>
                         <button type="button" onclick="closeSettingsModal(); openAuthModal('login')" class="game-btn btn-green w-full py-2.5 rounded-xl text-white font-bold text-xs">
-                            🔑 Masuk / Daftar Sekarang
+                            <span data-icon="key">🔑</span> Masuk / Daftar Sekarang
                         </button>
                     </div>
 
@@ -1071,7 +1162,7 @@
                                 <div id="settings-acct-status" class="text-[10px] text-emerald-700 font-semibold">Akun Terdaftar</div>
                             </div>
                             <button type="button" onclick="logoutAccount()" class="game-btn bg-red-50 border border-red-200 text-red-700 px-2.5 py-1.5 rounded-lg text-[10px] font-extrabold shrink-0">
-                                🚪 Keluar
+                                <span data-icon="logout">🚪</span> Keluar
                             </button>
                         </div>
 
@@ -1085,10 +1176,10 @@
 
                         <div class="grid grid-cols-2 gap-2 pt-1">
                             <button type="button" onclick="copySaveDataBackup()" class="game-btn bg-white border border-[#d9ccb9] text-[#2c1a12] font-bold text-[11px] py-2 rounded-xl">
-                                📋 Salin Backup
+                                <span data-icon="copy">📋</span> Salin Backup
                             </button>
                             <button type="button" id="btn-show-reset" onclick="toggleResetConfirm(true)" class="game-btn bg-red-50 border border-red-200 text-red-700 font-bold text-[11px] py-2 rounded-xl">
-                                🗑️ Reset Hari 1
+                                <span data-icon="trash"><span data-icon="trash">🗑</span>️</span> Reset Hari 1
                             </button>
                         </div>
 
@@ -1104,7 +1195,7 @@
 
                 <!-- BAGIAN 4: PEMBARUAN APLIKASI -->
                 <div class="bg-[#f8f5ef] border border-[#ebe3d6] rounded-2xl p-3.5 space-y-3">
-                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#006241]">🔄 Pembaruan Aplikasi</div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#006241]"><span data-icon="refresh">🔄</span> Pembaruan Aplikasi</div>
                     <div class="flex items-center justify-between gap-2">
                         <div class="pr-1">
                             <div class="text-xs font-extrabold text-[#2c1a12]">Periksa Versi Terbaru</div>
@@ -1112,7 +1203,7 @@
                         </div>
                         <button type="button" id="btn-check-update" onclick="checkAppUpdate()"
                                 class="game-btn btn-green text-white px-3.5 py-2 rounded-xl text-[11px] font-extrabold shrink-0">
-                            🔄 Periksa
+                            <span data-icon="refresh">🔄</span> Periksa
                         </button>
                     </div>
                     <p class="text-[10px] text-[#7c695b] border-t border-[#e8dfd1] pt-2 leading-relaxed">
@@ -1139,7 +1230,7 @@
         <div class="bg-white rounded-3xl w-full max-w-sm max-h-[84dvh] flex flex-col shadow-2xl animate-pop-in overflow-hidden">
             <div class="bg-[#006241] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
                 <div>
-                    <h2 class="font-display text-base font-bold">📖 Buku Resep Point Coffee</h2>
+                    <h2 class="font-display text-base font-bold"><span data-icon="book">📖</span> Buku Resep Point Coffee</h2>
                     <p id="lobby-catsub" class="text-[10px] text-emerald-100">Semua menu resmi Point Coffee</p>
                 </div>
                 <button type="button" onclick="closeRecipesModal()" class="game-btn w-8 h-8 rounded-full bg-white/15 flex items-center justify-center font-bold text-xs">✕</button>
@@ -1191,7 +1282,7 @@
     <div id="modal-stats" class="hidden absolute inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl animate-pop-in">
             <div class="flex items-center justify-between mb-3">
-                <h2 class="font-display text-lg font-bold text-[#2c1a12]">🏆 Karier & Rekor</h2>
+                <h2 class="font-display text-lg font-bold text-[#2c1a12]"><span data-icon="trophy">🏆</span> Karier & Rekor</h2>
                 <button type="button" onclick="closeModal('modal-stats')" class="game-btn w-8 h-8 rounded-full bg-[#f3ede2] flex items-center justify-center font-bold text-xs">✕</button>
             </div>
 
@@ -1201,7 +1292,7 @@
                         <div class="text-[10px] uppercase tracking-wider text-emerald-200">Pangkat Barista</div>
                         <div id="stat-rank-title" class="font-display text-lg font-bold text-amber-300">Trainee Barista</div>
                     </div>
-                    <div class="text-2xl">🏅</div>
+                    <div class="text-2xl"><span data-icon="medal">🏅</span></div>
                 </div>
                 <div class="mt-2.5">
                     <div class="flex justify-between text-[10px] text-emerald-100 mb-1">
@@ -1229,8 +1320,16 @@
                 </div>
                 <div class="bg-[#f8f5ef] border border-[#ebe3d6] rounded-2xl p-3">
                     <div class="text-[10px] font-bold uppercase text-[#8a7768]">Total Bintang</div>
-                    <div id="stat-total-stars" class="font-display text-base font-bold text-amber-500 mt-0.5">⭐ 0</div>
+                    <div id="stat-total-stars" class="font-display text-base font-bold text-amber-500 mt-0.5"><span data-icon="star">⭐</span> 0</div>
                 </div>
+            </div>
+
+            <div class="mb-4">
+                <div class="flex items-center justify-between mb-1.5">
+                    <div class="text-[10px] font-bold uppercase text-[#8a7768]"><span data-icon="medal">🏅</span> Lencana</div>
+                    <div id="stat-ach-count" class="text-[10px] font-extrabold text-[#006241]">0/10</div>
+                </div>
+                <div id="stats-achievements" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px"></div>
             </div>
 
             <button type="button" onclick="closeModal('modal-stats')" class="game-btn btn-green w-full py-2.5 rounded-2xl text-white font-display font-bold text-sm">
@@ -1244,19 +1343,19 @@
     <!-- ========================================================= -->
     <div id="modal-pause" class="hidden absolute inset-0 z-50 bg-black/65 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-xs p-5 text-center shadow-2xl animate-pop-in space-y-3">
-            <div class="text-3xl">⏸️</div>
+            <div class="text-3xl"><span data-icon="pause"><span data-icon="pause">⏸</span>️</span></div>
             <h2 class="font-display text-xl font-bold text-[#2c1a12]">Shift Dijeda</h2>
             <p class="text-xs text-[#7c695b]">Pelanggan sabar menunggu sampai kamu kembali ke meja bar.</p>
 
             <div class="space-y-2 pt-1">
                 <button type="button" onclick="resumeShift()" class="game-btn btn-green w-full py-3 rounded-2xl text-white font-display font-bold text-sm">
-                    ▶️ Lanjutkan Shift
+                    <span data-icon="play">▶️</span> Lanjutkan Shift
                 </button>
                 <button type="button" onclick="openSettingsFromPause()" class="game-btn w-full py-2.5 rounded-xl bg-[#f5efe4] border border-[#e2d6c3] text-[#2c1a12] font-bold text-xs">
-                    ⚙️ Pengaturan Game
+                    <span data-icon="gear">⚙️</span> Pengaturan Game
                 </button>
                 <button type="button" onclick="quitShiftToLobby()" class="game-btn w-full py-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold text-xs">
-                    🏠 Kembali ke Lobby
+                    <span data-icon="home">🏠</span> Kembali ke Lobby
                 </button>
             </div>
         </div>
@@ -1267,9 +1366,10 @@
     <!-- ========================================================= -->
     <div id="modal-summary" class="hidden absolute inset-0 z-50 bg-black/65 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-sm p-5 text-center shadow-2xl animate-pop-in">
-            <div id="sum-stars" class="text-3xl tracking-widest mb-1">⭐⭐⭐</div>
+            <div id="sum-stars" class="text-3xl tracking-widest mb-1"><span data-icon="star">⭐</span><span data-icon="star">⭐</span><span data-icon="star">⭐</span></div>
             <h2 class="font-display text-xl font-bold text-[#2c1a12]">Shift Hari <span id="sum-day">1</span> Selesai!</h2>
             <p id="sum-subtitle" class="text-xs text-[#006241] font-bold mt-0.5">Target omzet harian tercapai!</p>
+            <div id="sum-achievements" class="hidden text-[11px] font-extrabold text-amber-600 mt-1"></div>
 
             <div class="bg-[#f8f5ef] border border-[#e7dece] rounded-2xl p-3.5 my-4 space-y-2 text-xs">
                 <div class="flex justify-between">
@@ -1292,7 +1392,7 @@
 
             <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="returnToLobbyFromSummary()" class="game-btn py-3 rounded-2xl bg-[#f3ede2] text-[#2c1a12] font-bold text-xs">
-                    🏠 Ke Lobby
+                    <span data-icon="home">🏠</span> Ke Lobby
                 </button>
                 <button type="button" onclick="startNextShiftFromSummary()" class="game-btn btn-green py-3 rounded-2xl text-white font-display font-bold text-sm">
                     Lanjut Hari <span id="sum-next-day">2</span> ▶
@@ -1301,13 +1401,15 @@
         </div>
     </div>
 
-    <!-- TOAST NOTIFIKASI NON-BLOCKING -->
-    <div id="toast-box" class="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] opacity-0 transition-all duration-200 translate-y-3">
-        <div id="toast-msg" class="bg-[#1e1510]/95 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl border border-white/15 whitespace-nowrap">
-            Notifikasi
-        </div>
-    </div>
+</div>
 
+<!-- TOAST NOTIFIKASI NON-BLOCKING (di luar app-shell agar ikut skala layar kecil) -->
+<div id="fx-grain" aria-hidden="true"></div>
+<div id="fx-vignette" aria-hidden="true"></div>
+<div id="toast-box" class="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] opacity-0 transition-all duration-200 translate-y-3">
+    <div id="toast-msg" class="bg-[#1e1510]/95 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl border border-white/15 whitespace-nowrap">
+        Notifikasi
+    </div>
 </div>
 
 <script type="module">
@@ -1966,6 +2068,9 @@
     ];
 
     window.PC_MENU_COUNT = MENU_CATALOG.length;
+    window.PC_ACH = () => { const a = profile.achievements || {}; return { unlocked: Object.keys(a).length, ids: Object.keys(a) }; };
+    window.PC_UNLOCKED_COUNT = () => unlockedMenuList(profile.day).length;
+    window.PC_UNLOCK_TOTAL = () => Object.keys(MENU_UNLOCK_DAY).length;
     document.addEventListener('DOMContentLoaded', () => {
         const n = window.PC_MENU_COUNT;
         const t = document.getElementById('title-subline');
@@ -1981,28 +2086,105 @@
         machine: shift.machine, revenue: shift.revenue, active: shift.active, paused: shift.paused, fail: shift.lastFailReason, patience: Math.round(shift.patience), serving: shift.serving
     });
 
+    /* ===== Set ikon SVG custom — identitas visual (pengganti emoji) ===== */
+    const SVG_ICONS = {
+        gear: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.34 1.7 1.7 0 00-1.03 1.56V21a2 2 0 11-4 0v-.09a1.7 1.7 0 00-1.11-1.56 1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.7 1.7 0 00.34-1.87 1.7 1.7 0 00-1.56-1.03H3a2 2 0 110-4h.09A1.7 1.7 0 004.65 8.85a1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06a1.7 1.7 0 001.87.34H9a1.7 1.7 0 001.03-1.56V3a2 2 0 114 0v.09c0 .68.4 1.3 1.03 1.56a1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06a1.7 1.7 0 00-.34 1.87V9c.26.63.88 1.03 1.56 1.03H21a2 2 0 110 4h-.09c-.68 0-1.3.4-1.56 1.03z"/>',
+        cup: '<path d="M6 8h12l-1.2 11.2A2 2 0 0114.8 21H9.2a2 2 0 01-2-1.8L6 8z"/><path d="M6.5 8c0-2.2 2.4-3.5 5.5-3.5S17.5 5.8 17.5 8"/><path d="M8 12.5h8"/>',
+        key: '<circle cx="8" cy="14" r="4"/><path d="M11 11l8-8M16 6l2.5 2.5M14 8l2 2"/>',
+        write: '<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19l-4 1z"/><path d="M14.5 6.5l3 3"/>',
+        user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.5 3.5-5.5 7-5.5s6.2 2 7 5.5"/>',
+        chef: '<path d="M7 14c-1.7 0-3-1.4-3-3.1C4 9.2 5.3 8 6.9 7.9 7.2 5.8 9 4.2 11.2 4c.9-.9 2.4-1.3 3.7-.8 1.4.5 2.4 1.8 2.6 3.3 1.5.4 2.6 1.8 2.6 3.4 0 1.8-1.4 3.2-3.1 3.2"/><path d="M7 14h10v3.5A2.5 2.5 0 0114.5 20h-5A2.5 2.5 0 017 17.5V14z"/><path d="M9.5 17.5h5"/>',
+        play: '<path d="M8 5.5v13l11-6.5-11-6.5z"/>',
+        logout: '<path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4"/><path d="M9 8l-4 4 4 4"/><path d="M5 12h10"/>',
+        home: '<path d="M4 11.5L12 4l8 7.5"/><path d="M6 10.5V20h12v-9.5"/><path d="M10 20v-5h4v5"/>',
+        medal: '<circle cx="12" cy="15" r="5"/><path d="M8.5 10.5L6 4h12l-2.5 6.5"/><circle cx="12" cy="15" r="1.6"/>',
+        trophy: '<path d="M8 4.5h8v4.5a4 4 0 01-8 0V4.5z"/><path d="M8 6H5c0 2.2 1 3.6 4.5 4.2M16 6h3c0 2.2-1 3.6-4.5 4.2"/><path d="M12 13v3.5M8.5 20.5h7M10 16.5h4l.7 4H9.3l.7-4z"/>',
+        star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5z"/>',
+        flame: '<path d="M12 21c3 0 5.5-2.2 5.5-5.2 0-3.6-3.2-5.6-4.4-8.8-1.8 1.6-2.8 3.6-2.8 5.4 0 .9-.5 1.4-1.3 1.4-.9 0-1.5-.7-1.5-1.7C6.4 13.2 6.5 15 6.5 15.8 6.5 18.8 9 21 12 21z"/>',
+        bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.8c.6.5 1 1.2 1.2 1.7h4.6c.2-.5.6-1.2 1.2-1.7A6 6 0 0012 3z"/>',
+        ice: '<rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 9l1.8 1.8M15 15l-1.8-1.8"/>',
+        trash: '<path d="M5 7h14"/><path d="M9 7V5a1.5 1.5 0 011.5-1.5h3A1.5 1.5 0 0115 5v2"/><path d="M7 7l.8 12.1A2 2 0 009.8 21h4.4a2 2 0 002-1.9L17 7"/><path d="M10.5 11v6M13.5 11v6"/>',
+        check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+        clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.4 2"/>',
+        pause: '<rect x="7" y="5" width="3.6" height="14" rx="1.4"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.4"/>',
+        x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+        warn: '<path d="M12 4L2.8 20h18.4L12 4z"/><path d="M12 10v4.5M12 17.4v.1"/>',
+        eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+        eyeoff: '<path d="M4 4l16 16"/><path d="M9.9 5.9A9.8 9.8 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a17.6 17.6 0 01-3.4 4.1M6.6 7.7A16.6 16.6 0 002.5 12S6 18.5 12 18.5c1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/>',
+        volume: '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z"/><path d="M15.5 9a4.5 4.5 0 010 6M18 6.5a8 8 0 010 11"/>',
+        gamepad: '<rect x="3" y="8" width="18" height="10" rx="4"/><path d="M8 12v3M6.5 13.5h3"/><circle cx="16" cy="12.5" r=".7" fill="currentColor" stroke="none"/><circle cx="17.8" cy="14.7" r=".7" fill="currentColor" stroke="none"/>',
+        copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M5.5 15.5H5a2 2 0 01-2-2v-8a2 2 0 012-2h8a2 2 0 012 2v.5"/>',
+        refresh: '<path d="M20 12a8 8 0 11-2.34-5.66"/><path d="M20 4v4.5h-4.5"/>',
+        lock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/><path d="M12 14.5v2"/>',
+        unlock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 016.9-.8"/>',
+        droplet: '<path d="M12 3.5s5.5 5.8 5.5 9.3a5.5 5.5 0 11-11 0C6.5 9.3 12 3.5 12 3.5z"/>',
+        carton: '<path d="M9 3.5h6v3l2.2 3.2V19a1.8 1.8 0 01-1.8 1.8H8.6A1.8 1.8 0 016.8 19V9.7L9 6.5v-3z"/><path d="M6.8 12.5h10.4"/>',
+        jar: '<path d="M8 9.5h8v9a2.5 2.5 0 01-2.5 2.5h-3A2.5 2.5 0 018 18.5v-9z"/><path d="M7.5 9.5c0-2 2-3.2 4.5-3.2s4.5 1.2 4.5 3.2"/><path d="M10 14h4"/>',
+        pudding: '<path d="M7 13.5c0-2.8 2.2-5 5-5s5 2.2 5 5"/><path d="M5.5 13.5h13l-1.2 5.2A2 2 0 0115.3 20.5H8.7a2 2 0 01-2-1.8L5.5 13.5z"/>',
+        chocolate: '<rect x="6" y="4" width="12" height="16" rx="2"/><path d="M6 9.3h12M6 14.6h12M12 4v16"/>',
+        jelly: '<path d="M8 8.5h8l-1 10.2A2.3 2.3 0 0112.7 21h-1.4a2.3 2.3 0 01-2.3-2.3L8 8.5z"/><path d="M8 8.5c0-1.6 1.8-2.8 4-2.8s4 1.2 4 2.8"/><path d="M9.5 13h5"/>',
+        can: '<ellipse cx="12" cy="6" rx="5.5" ry="2.3"/><path d="M6.5 6v11.5c0 1.3 2.5 2.3 5.5 2.3s5.5-1 5.5-2.3V6"/><path d="M6.5 11.5c0 1.3 2.5 2.3 5.5 2.3s5.5-1 5.5-2.3"/>',
+        nut: '<path d="M12 4.5c3.8 2 5.5 5.8 5 9.5-.4 3.3-2.6 5.5-5 5.5s-4.6-2.2-5-5.5c-.5-3.7 1.2-7.5 5-9.5z"/><path d="M12 7.5v9"/>',
+        lychee: '<circle cx="12" cy="14" r="6"/><path d="M12 8c.3-2.2 1.8-4 4.2-4.8"/><path d="M9 11.5h.01M12 10.5h.01M15 11.5h.01M10.5 14.5h.01M13.5 14.5h.01"/>',
+        bowl: '<path d="M5 11h14a7 7 0 01-14 0z"/><path d="M8.5 8c1-1.2 2.1-1.8 3.5-1.8S14.5 6.8 15.5 8"/><path d="M4 20h16"/>',
+        leaf: '<path d="M5 19c0-7.5 5.5-12.5 14-13.5.5 9-5 14.5-12.5 14.5H5z"/><path d="M8.5 15.5c3-3 6.5-5.5 10-7"/>',
+        lemon: '<ellipse cx="12" cy="13.5" rx="7" ry="5"/><path d="M12 8.5c0-1.8 1.2-3.4 3.2-4"/>',
+        peach: '<circle cx="12" cy="13.5" r="6.5"/><path d="M12 7v13"/><path d="M12 7c0-1.7 1.3-3 3-3.3"/>',
+        ginger: '<path d="M6.5 14.5c-1.5-2.5-.5-5.5 2.5-6.5 1-2 3.5-2.8 5.5-1.5 2.5-1 5 .5 5.5 3 .5 2.5-1 4.5-3.5 5-1 2-3.5 2.8-5.5 1.8-2 .8-4 0-4.5-1.8z"/><path d="M12 9.5v7"/>',
+        kiwi: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/><path d="M12 5.5v1.6M12 16.9v1.6M5.5 12h1.6M16.9 12h1.6M7.4 7.4l1.1 1.1M15.5 15.5l1.1 1.1M16.6 7.4l-1.1 1.1M8.5 15.5l-1.1 1.1"/>',
+        avocado: '<path d="M12 3.5c3.2 0 5.5 2.8 5.5 6.5 0 4.5-2.5 10.5-5.5 10.5S6.5 14.5 6.5 10C6.5 6.3 8.8 3.5 12 3.5z"/><circle cx="12" cy="13.5" r="2.6"/>',
+        oreo: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3"/><path d="M12 4.5v1.5M12 18v1.5M4.5 12H6M18 12h1.5M6.7 6.7l1.1 1.1M16.2 16.2l1.1 1.1M17.3 6.7l-1.1 1.1M7.8 16.2l-1.1 1.1"/>',
+        berry: '<path d="M12 8.5c4 0 6.5 2.8 6 6.2-.5 3.2-3 5.3-6 5.3s-5.5-2.1-6-5.3C5.5 11.3 8 8.5 12 8.5z"/><path d="M12 8.5V5.5"/><path d="M9 6l3 2.5L15 6"/><path d="M10.5 12.5h.01M13.5 12.5h.01M12 15.5h.01"/>',
+        pandan: '<path d="M12 21c0-6.5 2.5-12 8-15.5-1 8-3.5 13-8 15.5z"/><path d="M12 21C10 14.5 7 10 3.5 7.5 4.5 15 7 19.5 12 21z"/>',
+        teapot: '<path d="M6.5 10.5h9v4.5a4 4 0 01-4 4h-1a4 4 0 01-4-4v-4.5z"/><path d="M15.5 12h1.8a2.2 2.2 0 010 4.4h-1.4"/><path d="M9 7.5c0-1 .7-1.8 1.5-2.2M12.5 7.5c0-1 .7-1.8 1.5-2.2"/><path d="M5.5 21h10"/>',
+        blender: '<path d="M8.5 4h7l-.8 4.5H9.3L8.5 4z"/><path d="M9.4 8.5l-.6 8.2a2.2 2.2 0 002.2 2.3h2a2.2 2.2 0 002.2-2.3l-.6-8.2"/><path d="M9 13h6"/>',
+        shaker: '<path d="M9.5 3.5h5l-.6 4h-3.8l-.6-4z"/><path d="M9.8 7.5h4.4l.9 9.6a2.4 2.4 0 01-2.4 2.7h-1.4a2.4 2.4 0 01-2.4-2.7l.9-9.6z"/><path d="M9.6 12h4.8"/>',
+        frother: '<path d="M7 9h9.5l-1 9.3A2.2 2.2 0 0113.3 20.5H9.2A2.2 2.2 0 017 18.3V9z"/><path d="M16.5 11l2.5-1.5"/><path d="M9.5 6c.6-1.2 1.6-1.8 3-1.8"/>',
+        zap: '<path d="M13 2.5L5.5 13.5H11l-.8 8L18 10.5h-5.5L13 2.5z"/>',
+        ban: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
+        point: '<path d="M10 11.5V5.8a1.3 1.3 0 012.6 0v5.2V9a1.3 1.3 0 012.6 0v2.2-1a1.3 1.3 0 012.6 0v3.3c0 3.6-2.4 6.5-6 6.5h-1.2c-2 0-3.4-1-4.4-2.6L4 13.4a1.4 1.4 0 012.2-1.7l1.6 1.9"/>',
+        book: '<path d="M5 5.5A2.5 2.5 0 017.5 3H19v15.5H7.5A2.5 2.5 0 005 21V5.5z"/><path d="M5 18.5A2.5 2.5 0 017.5 16H19"/><path d="M9 7h6M9 10h4"/>',
+        coin: '<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7"/><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/>',
+        gem: '<path d="M7 4h10l3.5 5.5L12 20.5 3.5 9.5 7 4z"/><path d="M3.5 9.5h17M9 4l-1.5 5.5L12 20.5M15 4l1.5 5.5L12 20.5"/>',
+        calendar: '<rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8.5 14h.01M12 14h.01M15.5 14h.01M8.5 17.5h.01M12 17.5h.01"/>',
+        target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>'
+    };
+    function icon(name, cls) {
+        return `<svg class="icn${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVG_ICONS[name] || ''}</svg>`;
+    }
+    function esc(s) {
+        return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function fillStaticIcons() {
+        document.querySelectorAll('[data-icon]').forEach(el => {
+            const k = el.getAttribute('data-icon');
+            if (SVG_ICONS[k]) el.innerHTML = icon(k);
+        });
+    }
+    fillStaticIcons();
+
     const INGREDIENTS = {
-        water:          { id: 'water',          name: 'Air Panas',    short: 'Air',      icon: '💧', color: '#bae6fd' },
-        ice:            { id: 'ice',            name: 'Es Batu',      short: 'Es Batu',  icon: '🧊', color: '#e0f2fe' },
-        milk:           { id: 'milk',           name: 'Susu Segar',   short: 'Susu',     icon: '🥛', color: '#fff8ec' },
-        palm_sugar:     { id: 'palm_sugar',     name: 'Gula Aren',    short: 'Gula Aren',icon: '🍯', color: '#9a4d17' },
-        caramel:        { id: 'caramel',        name: 'Karamel',      short: 'Karamel',  icon: '🍮', color: '#d97706' },
-        chocolate:      { id: 'chocolate',      name: 'Cokelat',      short: 'Cokelat',  icon: '🍫', color: '#5c2d19' },
-        jelly:          { id: 'jelly',          name: 'Coffee Jelly', short: 'Jelly',    icon: '⬛', color: '#271710' },
-        condensed_milk: { id: 'condensed_milk', name: 'Susu Manis',   short: 'SKM',      icon: '🥫', color: '#fde68a' },
-        pistachio:      { id: 'pistachio',      name: 'Pistachio',    short: 'Pistachio',icon: '🌰', color: '#86c579' },
-        lychee:         { id: 'lychee',         name: 'Lychee',       short: 'Lychee',   icon: '🍈', color: '#fbcfe8' },
-        matcha:         { id: 'matcha',         name: 'Matcha',       short: 'Matcha',    icon: '🍵', color: '#7cb342' },
-        teh:         { id: 'teh',         name: 'Teh',       short: 'Teh',    icon: '🍃', color: '#a16207' },
-        lemon:         { id: 'lemon',         name: 'Lemon',       short: 'Lemon',    icon: '🍋', color: '#eab308' },
-        peach:         { id: 'peach',         name: 'Peach',       short: 'Peach',    icon: '🍑', color: '#fb923c' },
-        jahe:         { id: 'jahe',         name: 'Jahe',       short: 'Jahe',    icon: '🫚', color: '#d97706' },
-        kiwi:         { id: 'kiwi',         name: 'Kiwi',       short: 'Kiwi',    icon: '🥝', color: '#84cc16' },
-        alpukat:         { id: 'alpukat',         name: 'Alpukat',       short: 'Alpukat',    icon: '🥑', color: '#65a30d' },
-        oreo:         { id: 'oreo',         name: 'Oreo',       short: 'Oreo',    icon: '🍪', color: '#374151' },
-        berry:         { id: 'berry',         name: 'Berry',       short: 'Berry',    icon: '🍓', color: '#e11d48' },
-        pandan:         { id: 'pandan',         name: 'Pandan',       short: 'Pandan',    icon: '🌱', color: '#15803d' },
-        almond:         { id: 'almond',         name: 'Almond',       short: 'Almond',    icon: '🥜', color: '#d6b370' },
+        water:          { id: 'water',          name: 'Air Panas',    short: 'Air',      icon: icon('droplet'), color: '#bae6fd' },
+        ice:            { id: 'ice',            name: 'Es Batu',      short: 'Es Batu',  icon: icon('ice'), color: '#e0f2fe' },
+        milk:           { id: 'milk',           name: 'Susu Segar',   short: 'Susu',     icon: icon('carton'), color: '#fff8ec' },
+        palm_sugar:     { id: 'palm_sugar',     name: 'Gula Aren',    short: 'Gula Aren',icon: icon('jar'), color: '#9a4d17' },
+        caramel:        { id: 'caramel',        name: 'Karamel',      short: 'Karamel',  icon: icon('pudding'), color: '#d97706' },
+        chocolate:      { id: 'chocolate',      name: 'Cokelat',      short: 'Cokelat',  icon: icon('chocolate'), color: '#5c2d19' },
+        jelly:          { id: 'jelly',          name: 'Coffee Jelly', short: 'Jelly',    icon: icon('jelly'), color: '#271710' },
+        condensed_milk: { id: 'condensed_milk', name: 'Susu Manis',   short: 'SKM',      icon: icon('can'), color: '#fde68a' },
+        pistachio:      { id: 'pistachio',      name: 'Pistachio',    short: 'Pistachio',icon: icon('nut'), color: '#86c579' },
+        lychee:         { id: 'lychee',         name: 'Lychee',       short: 'Lychee',   icon: icon('lychee'), color: '#fbcfe8' },
+        matcha:         { id: 'matcha',         name: 'Matcha',       short: 'Matcha',    icon: icon('bowl'), color: '#7cb342' },
+        teh:         { id: 'teh',         name: 'Teh',       short: 'Teh',    icon: icon('leaf'), color: '#a16207' },
+        lemon:         { id: 'lemon',         name: 'Lemon',       short: 'Lemon',    icon: icon('lemon'), color: '#eab308' },
+        peach:         { id: 'peach',         name: 'Peach',       short: 'Peach',    icon: icon('peach'), color: '#fb923c' },
+        jahe:         { id: 'jahe',         name: 'Jahe',       short: 'Jahe',    icon: icon('ginger'), color: '#d97706' },
+        kiwi:         { id: 'kiwi',         name: 'Kiwi',       short: 'Kiwi',    icon: icon('kiwi'), color: '#84cc16' },
+        alpukat:         { id: 'alpukat',         name: 'Alpukat',       short: 'Alpukat',    icon: icon('avocado'), color: '#65a30d' },
+        oreo:         { id: 'oreo',         name: 'Oreo',       short: 'Oreo',    icon: icon('oreo'), color: '#374151' },
+        berry:         { id: 'berry',         name: 'Berry',       short: 'Berry',    icon: icon('berry'), color: '#e11d48' },
+        pandan:         { id: 'pandan',         name: 'Pandan',       short: 'Pandan',    icon: icon('pandan'), color: '#15803d' },
+        almond:         { id: 'almond',         name: 'Almond',       short: 'Almond',    icon: icon('nut'), color: '#d6b370' },
     };
 
     /* =========================================================
@@ -4029,7 +4211,9 @@
             totalCupsServed: 0,
             totalStars: 0,
             bestShiftRevenue: 0,
-            maxComboEver: 0
+            maxComboEver: 0,
+            perfectShifts: 0,
+            achievements: {}
         };
     }
 
@@ -4061,7 +4245,9 @@
                 totalCupsServed: (base.totalCupsServed || 0) + (guest.totalCupsServed || 0),
                 totalStars: (base.totalStars || 0) + (guest.totalStars || 0),
                 bestShiftRevenue: Math.max(base.bestShiftRevenue || 0, guest.bestShiftRevenue || 0),
-                maxComboEver: Math.max(base.maxComboEver || 0, guest.maxComboEver || 0)
+                maxComboEver: Math.max(base.maxComboEver || 0, guest.maxComboEver || 0),
+                perfectShifts: (base.perfectShifts || 0) + (guest.perfectShifts || 0),
+                achievements: { ...(guest.achievements || {}), ...(base.achievements || {}) }
             }
         };
     }
@@ -4363,7 +4549,7 @@
         document.getElementById('form-login').classList.toggle('hidden', !isLogin);
         document.getElementById('form-register').classList.toggle('hidden', isLogin);
 
-        document.getElementById('auth-modal-title').textContent = isLogin ? '🔑 Masuk Akun Barista' : '📝 Daftar Barista Baru';
+        document.getElementById('auth-modal-title').innerHTML = isLogin ? `${icon('key')} Masuk Akun Barista` : `${icon('write')} Daftar Barista Baru`;
         document.getElementById('auth-modal-sub').textContent = authSubText(isLogin);
 
         document.getElementById('auth-tab-login').className = isLogin
@@ -4377,7 +4563,7 @@
 
     function showAuthError(msg) {
         const box = document.getElementById('auth-error-box');
-        box.textContent = '⚠️ ' + msg;
+        box.innerHTML = icon('warn') + ' ' + esc(msg);
         box.classList.remove('hidden');
         playSound('error');
     }
@@ -4399,7 +4585,7 @@
         if (!inp) return;
         const hidden = inp.type === 'password';
         inp.type = hidden ? 'text' : 'password';
-        btn.textContent = hidden ? '🙈' : '👁️';
+        btn.innerHTML = hidden ? icon('eyeoff') : icon('eye');
     };
 
     /* ---------- DAFTAR ---------- */
@@ -4464,7 +4650,7 @@
             closeModal('modal-auth');
             document.getElementById('form-register').reset();
             enterLobby();
-            showToast(`✨ Selamat bergabung, ${profile.baristaName}!`);
+            showToast(`✨ Selamat bergabung, ${esc(profile.baristaName)}!`);
         } catch (err) {
             console.warn(err);
             showAuthError(pesanError(err));
@@ -4516,7 +4702,7 @@
             closeModal('modal-auth');
             document.getElementById('form-login').reset();
             enterLobby();
-            showToast(`👋 Selamat datang kembali, ${profile.baristaName}!`);
+            showToast(`👋 Selamat datang kembali, ${esc(profile.baristaName)}!`);
         } catch (err) {
             console.warn(err);
             showAuthError(pesanError(err));
@@ -4614,7 +4800,7 @@
 
         if (logged) {
             document.getElementById('title-welcome-name').textContent = profile.baristaName;
-            document.getElementById('title-welcome-meta').textContent = `Hari ${profile.day} • ${formatRp(profile.money)} • ⭐ ${profile.totalStars}`;
+            document.getElementById('title-welcome-meta').innerHTML = `Hari ${profile.day} • ${formatRp(profile.money)} • ${icon('star')} ${profile.totalStars}`;
             const typeBadge = document.getElementById('title-account-type');
             typeBadge.textContent = currentSession.type === 'guest' ? 'Tamu' : currentSession.type === 'google' ? 'Google' : 'Akun';
         }
@@ -4848,14 +5034,66 @@
         return 'Rp' + Math.round(amount).toLocaleString('id-ID');
     }
 
+    /* =========================================================================
+       PROGRESI UNLOCK MENU PER HARI + SISTEM LENCANA (ACHIEVEMENT)
+       ========================================================================= */
+    const MENU_UNLOCK_TIERS = [
+        { day: 1, ids: ['hot_long_black', 'iced_latte', 'iced_palm_sugar', 'hot_palm_sugar', 'iced_caramel_macchiato', 'hot_caramel_macchiato', 'hot_latte', 'hot_cappuccino', 'hot_flat_white', 'iced_long_black'] },
+        { day: 2, ids: ['iced_mocha', 'hot_mocha', 'iced_cappuccino_jelly', 'iced_cafe_dolce', 'iced_pistachio_latte', 'iced_blacklychee', 'iced_almond_latte', 'hot_pistachio_latte', 'hot_almond_latte', 'iced_shaken_creamy_latte', 'iced_shaken_blackpeach'] },
+        { day: 3, ids: ['tea_hot_lemon', 'tea_hot_black', 'tea_hot_lychee', 'tea_hot_peach', 'tea_hot_chamomile', 'tea_hot_earl_grey', 'tea_hot_rose', 'tea_hot_ginger', 'tea_iced_lemon', 'tea_iced_black', 'tea_iced_lychee', 'tea_iced_peach', 'tea_iced_chamomile', 'tea_iced_earl_grey', 'tea_iced_rose'] },
+        { day: 4, ids: ['milk_creamy_matchachio', 'milk_iced_matcha', 'milk_iced_signature_chocolate', 'milk_hot_matcha', 'milk_hot_signature_chocolate'] },
+        { day: 5, ids: ['frappe_mysterious_green', 'frappe_cookies_cream', 'frappe_caramel', 'frappe_avocado', 'frappe_matcha', 'frappe_chocolate'] },
+        { day: 6, ids: ['summer_aurora', 'summer_kiwi_pandan', 'summer_sunset', 'baper_chocolate', 'baper_coldbrew', 'baper_espresso', 'baper_earl_grey', 'baper_choco_berry'] }
+    ];
+    const MENU_UNLOCK_DAY = {};
+    MENU_UNLOCK_TIERS.forEach(t => t.ids.forEach(id => { MENU_UNLOCK_DAY[id] = t.day; }));
+    function getMenuUnlockDay(id) { return MENU_UNLOCK_DAY[id] || 1; }
+    function unlockedMenuList(day = profile.day) {
+        const list = MENU_CATALOG.filter(m => getMenuUnlockDay(m.id) <= day);
+        return list.length ? list : MENU_CATALOG;
+    }
+
+    const ACHIEVEMENTS = [
+        { id: 'first_cup',     icon: icon('cup'), name: 'Cangkir Pertama',  desc: 'Sajikan minuman pertamamu',      check: s => s.cups >= 1 },
+        { id: 'cups_10',       icon: icon('medal'), name: '10 Cangkir',       desc: 'Jual total 10 cangkir',          check: s => s.cups >= 10 },
+        { id: 'cups_100',      icon: icon('trophy'), name: '100 Cangkir',      desc: 'Jual total 100 cangkir',         check: s => s.cups >= 100 },
+        { id: 'money_500k',    icon: icon('coin'), name: 'Dompet Tebal',     desc: 'Kumpulkan saldo Rp500rb',        check: s => s.money >= 500000 },
+        { id: 'money_1jt',     icon: icon('gem'), name: 'Jutawan Kopi',     desc: 'Kumpulkan saldo Rp1.000.000',    check: s => s.money >= 1000000 },
+        { id: 'day_7',         icon: icon('calendar'), name: 'Seminggu Penuh',   desc: 'Capai Hari ke-7',                check: s => s.day >= 7 },
+        { id: 'perfect_shift', icon: icon('star'), name: 'Shift Sempurna',   desc: 'Raih 3 bintang dalam satu shift', check: s => s.perfect >= 1 },
+        { id: 'combo_10',      icon: icon('flame'), name: 'Combo x10',        desc: 'Capai kombo x10',                check: s => s.combo >= 10 },
+        { id: 'rich_shift',    icon: icon('target'), name: 'Shift Hebat',      desc: 'Omzet satu shift Rp150rb',       check: s => s.bestRev >= 150000 },
+        { id: 'all_menu',      icon: icon('unlock'), name: 'Menu Lengkap',     desc: 'Buka semua 55 menu (Hari 6)',    check: s => s.day >= 6 }
+    ];
+
+    function evaluateAchievements() {
+        if (!profile.achievements) profile.achievements = {};
+        const st = {
+            cups: (profile.totalCupsServed || 0) + (shift.active ? (shift.servedCount || 0) : 0),
+            money: profile.money || 0,
+            day: profile.day || 1,
+            perfect: profile.perfectShifts || 0,
+            combo: Math.max(profile.maxComboEver || 0, shift.active ? (shift.combo || 0) : 0),
+            bestRev: Math.max(profile.bestShiftRevenue || 0, shift.active ? ((shift.revenue || 0) + (shift.tips || 0)) : 0)
+        };
+        const news = ACHIEVEMENTS.filter(a => !profile.achievements[a.id] && a.check(st));
+        if (news.length) {
+            news.forEach(a => { profile.achievements[a.id] = Date.now(); });
+            showToast(news.length === 1 ? ` ${icon('medal')} Lencana baru: ${news[0].icon} ${news[0].name}!` : ` ${icon('medal')} ${news.length} lencana baru terbuka!`);
+            Promise.resolve(saveAccountData()).catch(() => {});
+        }
+        return news;
+    }
+
     function getDailyTarget(day = profile.day) {
         return 75000 + (day - 1) * 35000;
     }
 
     function pickFeaturedDrinkForDay(day = profile.day) {
-        const idx = (day * 3 + 2) % MENU_CATALOG.length;
-        featuredDrinkId = MENU_CATALOG[idx].id;
-        return MENU_CATALOG[idx];
+        const list = unlockedMenuList(day);
+        const pick = list[(day * 3 + 2) % list.length];
+        featuredDrinkId = pick.id;
+        return pick;
     }
 
     function getBaristaRankInfo(cups = profile.totalCupsServed) {
@@ -4933,6 +5171,7 @@
        6. RENDER LOBBY, KATALOG, BAHAN & BUKU RESEP
        ========================================================================= */
     function renderLobby() {
+        evaluateAchievements();
         const rankInfo = getBaristaRankInfo(profile.totalCupsServed);
         const featured = pickFeaturedDrinkForDay(profile.day);
 
@@ -4943,16 +5182,27 @@
         document.getElementById('btn-start-day').textContent = profile.day;
         document.getElementById('lobby-money').textContent = formatRp(profile.money);
         document.getElementById('lobby-total-cups').textContent = `${profile.totalCupsServed} Cup`;
-        document.getElementById('lobby-stars').textContent = `⭐ ${profile.totalStars}`;
+        document.getElementById('lobby-stars').innerHTML = `${icon('star')} ${profile.totalStars}`;
         document.getElementById('lobby-target-day').textContent = profile.day;
         document.getElementById('lobby-target-amount').textContent = formatRp(getDailyTarget(profile.day));
         document.getElementById('lobby-featured-name').textContent = featured.name;
 
+        const unlockProg = document.getElementById('lobby-unlock-progress');
+        if (unlockProg) unlockProg.textContent = `${unlockedMenuList(profile.day).length}/${MENU_CATALOG.length} terbuka`;
+        const achGot = Object.keys(profile.achievements || {}).length;
+        const achCountEl = document.getElementById('lobby-ach-count');
+        if (achCountEl) achCountEl.textContent = `${achGot}/${ACHIEVEMENTS.length}`;
+        const shelf = document.getElementById('badge-shelf');
+        if (shelf) shelf.innerHTML = ACHIEVEMENTS.map(a => {
+            const got = !!profile.achievements[a.id];
+            return `<button type="button" onclick="showBadgeInfo('${a.id}')" class="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm border ${got ? 'bg-amber-100 border-amber-300' : 'bg-[#f3ede2] border-[#e6dfd3] grayscale'}" style="${got ? '' : 'opacity:.45'}" title="${a.name}">${got ? a.icon : icon('lock')}</button>`;
+        }).join('');
+
         const icedCount = MENU_CATALOG.filter(m => m.temp === 'iced').length;
         const hotCount = MENU_CATALOG.filter(m => m.temp === 'hot').length;
         document.getElementById('filter-all').textContent = `Semua (${MENU_CATALOG.length})`;
-        document.getElementById('filter-iced').textContent = `🧊 Iced (${icedCount})`;
-        document.getElementById('filter-hot').textContent = `🔥 Hot (${hotCount})`;
+        document.getElementById('filter-iced').innerHTML = `${icon('ice')} Iced (${icedCount})`;
+        document.getElementById('filter-hot').innerHTML = `${icon('flame')} Hot (${hotCount})`;
 
         const filteredMenus = MENU_CATALOG.filter(m => lobbyMenuFilter === 'all' || m.temp === lobbyMenuFilter);
         document.getElementById('lobby-menu-count').textContent = `${filteredMenus.length} Menu`;
@@ -4968,9 +5218,12 @@
         const gridEl = document.getElementById('lobby-menu-preview');
         gridEl.innerHTML = filteredMenus.map(drink => {
             const isFeatured = drink.id === featured.id;
+            const unlockDay = getMenuUnlockDay(drink.id);
+            const locked = unlockDay > profile.day;
             return `
-                <button type="button" onclick="openDrinkDetail('${drink.id}')" class="game-btn relative bg-[#f8f5ef] hover:bg-[#efe8dc] rounded-2xl p-2 flex flex-col items-center text-center border ${isFeatured ? 'border-emerald-500 ring-1 ring-emerald-300' : 'border-[#ece4d8]'}">
-                    ${isFeatured ? `<span class="absolute top-1.5 right-1.5 text-[8px] bg-[#006241] text-white px-1.5 py-0.5 rounded-full font-extrabold">⭐</span>` : ''}
+                <button type="button" onclick="openDrinkDetail('${drink.id}')" class="game-btn relative bg-[#f8f5ef] hover:bg-[#efe8dc] rounded-2xl p-2 flex flex-col items-center text-center border ${isFeatured ? 'border-emerald-500 ring-1 ring-emerald-300' : 'border-[#ece4d8]'}" style="${locked ? 'opacity:.5;filter:grayscale(.6)' : ''}">
+                    ${isFeatured ? `<span class="absolute top-1.5 right-1.5 text-[8px] bg-[#006241] text-white px-1.5 py-0.5 rounded-full font-extrabold">${icon('star')}</span>` : ''}
+                    ${locked ? `<span class="absolute top-1.5 right-1.5 text-[8px] bg-red-600 text-white px-1.5 py-0.5 rounded-full font-extrabold z-10">${icon('lock')} H${unlockDay}</span>` : ''}
                     <span class="self-start text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded ${drink.temp === 'iced' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-800'}">
                         ${drink.temp === 'iced' ? 'ICED' : 'HOT'}
                     </span>
@@ -4986,6 +5239,13 @@
         playSound('tap');
         lobbyMenuFilter = filter;
         renderLobby();
+    };
+
+    window.showBadgeInfo = function (id) {
+        const a = ACHIEVEMENTS.find(x => x.id === id);
+        if (!a) return;
+        const got = !!(profile.achievements || {})[id];
+        showToast(got ? `${a.icon} ${a.name} — ${a.desc}` : `${icon('lock')} ${a.name} — ${a.desc}`);
     };
 
     // Pembuka detail menu unggulan (variabel module tidak bisa diakses dari onclick HTML)
@@ -5012,18 +5272,22 @@
         const listEl = document.getElementById('recipes-list');
         listEl.innerHTML = MENU_CATALOG.map(drink => {
             const ingText = drink.ingredients.map(id => `${INGREDIENTS[id].icon} ${INGREDIENTS[id].name}`).join(' + ');
+            const unlockDay = getMenuUnlockDay(drink.id);
+            const locked = unlockDay > profile.day;
             return `
-                <div class="bg-[#f8f5ef] border border-[#e7dece] rounded-2xl p-2.5 flex items-center gap-2.5">
+                <div class="bg-[#f8f5ef] border border-[#e7dece] rounded-2xl p-2.5 flex items-center gap-2.5" style="${locked ? 'opacity:.55' : ''}">
                     <div class="w-11 h-14 rounded-xl bg-white border border-[#e7dece] p-1 shrink-0 flex items-center justify-center">
                         ${buildDrinkCardHTML(drink, 'w-9 h-11')}
                     </div>
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center justify-between gap-1">
                             <span class="font-display text-xs font-bold text-[#2c1a12] truncate">${drink.name}</span>
-                            <span class="text-[10px] font-extrabold text-[#006241] shrink-0">${formatRp(drink.price)}</span>
+                            ${locked
+                                ? `<span class="recipe-lock text-[10px] font-extrabold text-red-600 shrink-0">${icon('lock')} Hari ${unlockDay}</span>`
+                                : `<span class="text-[10px] font-extrabold text-[#006241] shrink-0">${formatRp(drink.price)}</span>`}
                         </div>
                         <div class="text-[10px] font-bold text-[#5e4b3d] mt-0.5 leading-snug">
-                            ${drink.temp === 'iced' ? '🧊 Gelas Es' : '🔥 Gelas Panas'} • ☕ ${drink.shots}× Shot • ${ingText}
+                            ${drink.temp === 'iced' ? `${icon('ice')} Gelas Es` : `${icon('flame')} Gelas Panas`} • ${icon('cup')} ${drink.shots}× Shot • ${ingText}
                         </div>
                     </div>
                 </div>
@@ -5078,11 +5342,12 @@
 
     function spawnNextCustomer() {
         let order = null;
-        if (Math.random() < 0.28) {
+        const pool = unlockedMenuList(profile.day);
+        if (Math.random() < 0.28 && pool.some(m => m.id === featuredDrinkId)) {
             order = MENU_CATALOG.find(m => m.id === featuredDrinkId);
         }
         if (!order) {
-            order = MENU_CATALOG[Math.floor(Math.random() * MENU_CATALOG.length)];
+            order = pool[Math.floor(Math.random() * pool.length)];
         }
 
         const cust = CUSTOMER_PRESETS[Math.floor(Math.random() * CUSTOMER_PRESETS.length)];
@@ -5090,12 +5355,12 @@
         let modifier = null;
         if (!shift.tutorialActive) {
             if (order.id === featuredDrinkId) {
-                modifier = { type: 'featured', label: '⭐ UNGGULAN +5RB', bonus: 5000 };
+                modifier = { type: 'featured', label: icon('star') + ' UNGGULAN +5RB', bonus: 5000 };
             } else if ((profile.day >= 2 || shift.servedCount >= 2) && Math.random() < 0.35) {
                 if (order.temp === 'iced' && order.ingredients.includes('ice') && Math.random() < 0.5) {
-                    modifier = { type: 'no_ice', label: '🚫 TANPA ES +3RB', bonus: 3000 };
+                    modifier = { type: 'no_ice', label: icon('ban') + ' TANPA ES +3RB', bonus: 3000 };
                 } else {
-                    modifier = { type: 'extra_shot', label: '⚡ +1 SHOT +4RB', bonus: 4000 };
+                    modifier = { type: 'extra_shot', label: icon('zap') + ' +1 SHOT +4RB', bonus: 4000 };
                 }
             }
         }
@@ -5142,7 +5407,7 @@
 
         const modBadge = document.getElementById('order-mod-badge');
         if (mod) {
-            modBadge.textContent = mod.label;
+            modBadge.innerHTML = mod.label;
             modBadge.classList.remove('hidden');
         } else {
             modBadge.classList.add('hidden');
@@ -5154,7 +5419,7 @@
             extraBadgesHtml += `<span id="order-process-badge" class="order-extra-badge text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-teal-100 text-teal-700 border border-teal-300">${order.processes.map(k => `${MACHINES[k].icon} ${MACHINES[k].short}`).join(' • ')}</span>`;
         }
         if (order.note) {
-            extraBadgesHtml += `<span class="order-extra-badge text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 border border-purple-300">🍶 ${order.note}</span>`;
+            extraBadgesHtml += `<span class="order-extra-badge text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 border border-purple-300">${icon('cup')} ${order.note}</span>`;
         }
         if (extraBadgesHtml) modBadge.insertAdjacentHTML('afterend', extraBadgesHtml);
         renderMachineRack();
@@ -5165,9 +5430,9 @@
         if (settings.showHints || shift.tutorialActive) {
             const hintParts = expectedIngs.map(id => INGREDIENTS[id].name);
             hintParts.push(`${expectedShots}× Espresso`);
-            hintEl.textContent = `${procPrefix}Racik: ${hintParts.join(' + ')}`;
+            hintEl.innerHTML = `${procPrefix}Racik: ${hintParts.join(' + ')}`;
         } else {
-            hintEl.textContent = `${procPrefix}🔥 Mode Hafalan (+2rb/cup) — Tap gambar untuk intip resep`;
+            hintEl.innerHTML = `${procPrefix}${icon('flame')} Mode Hafalan (+2rb/cup) — Tap gambar untuk intip resep`;
         }
 
         const q1 = QUEUE_EMOJIS[Math.floor(Math.random() * QUEUE_EMOJIS.length)];
@@ -5245,7 +5510,7 @@
         const btnBrew = document.getElementById('btn-brew');
         const btnPour = document.getElementById('btn-pour');
         btnBrew.disabled = shift.isBrewing || shift.espressoShotsReady >= 2;
-        btnBrew.textContent = shift.isBrewing ? '⏳...' : '⚙️ Brew';
+        btnBrew.innerHTML = shift.isBrewing ? `${icon('clock')}…` : `${icon('gear')} Brew`;
         btnPour.disabled = shift.espressoShotsReady <= 0;
     }
 
@@ -5256,7 +5521,7 @@
 
         if (!shift.cup) {
             visualEl.className = 'w-16 h-20 rounded-xl border-2 border-dashed border-[#cbbba4] bg-[#f4ede2] flex flex-col items-center justify-center shrink-0 p-1 text-center';
-            visualEl.innerHTML = `<span class="text-lg">🥤</span><span class="text-[8px] font-bold text-[#8a7562] leading-tight mt-0.5">Pilih Gelas</span>`;
+            visualEl.innerHTML = `<span class="text-lg">${icon('cup')}</span><span class="text-[8px] font-bold text-[#8a7562] leading-tight mt-0.5">Pilih Gelas</span>`;
             titleEl.textContent = 'Belum pilih gelas';
             renderMachineRack();
             tagsEl.innerHTML = `<span class="text-[9px] text-[#8a7768] italic">Tap Gelas Es / Panas dulu</span>`;
@@ -5279,12 +5544,12 @@
             shift.cup.ingredients.includes('jelly')
         );
 
-        titleEl.textContent = shift.cup.temp === 'iced' ? '🧊 Gelas Es (Iced)' : '🔥 Gelas Panas (Hot)';
+        titleEl.innerHTML = shift.cup.temp === 'iced' ? `${icon('ice')} Gelas Es (Iced)` : `${icon('flame')} Gelas Panas (Hot)`;
         renderMachineRack();
 
         const badges = [];
         if (shift.cup.shots > 0) {
-            badges.push(`<span class="text-[9px] font-extrabold bg-[#3d2314] text-amber-200 px-1.5 py-0.5 rounded-md">☕ ${shift.cup.shots}× Shot</span>`);
+            badges.push(`<span class="text-[9px] font-extrabold bg-[#3d2314] text-amber-200 px-1.5 py-0.5 rounded-md">${icon('cup')} ${shift.cup.shots}× Shot</span>`);
         }
         (shift.cup.processes || []).forEach(pk => {
             const mc = MACHINES[pk];
@@ -5316,17 +5581,17 @@
         if (!shift.cup || shift.cup.temp !== order.temp) {
             const cupBtn = document.getElementById(order.temp === 'iced' ? 'btn-cup-iced' : 'btn-cup-hot');
             if (cupBtn) cupBtn.classList.add('tutorial-highlight');
-            banner.textContent = `💡 Langkah 1: Tap ${order.temp === 'iced' ? '🧊 Gelas Es (Iced)' : '🔥 Gelas Panas (Hot)'}`;
+            banner.innerHTML = `${icon('bulb')} Langkah 1: Tap ${order.temp === 'iced' ? `${icon('ice')} Gelas Es (Iced)` : `${icon('flame')} Gelas Panas (Hot)`}`;
             return;
         }
 
         if (shift.cup.shots < order.shots) {
             if (shift.espressoShotsReady > 0) {
                 document.getElementById('btn-pour').classList.add('tutorial-highlight');
-                banner.textContent = `💡 Langkah 2: Tap ☕ Tuang untuk memasukkan Espresso (${shift.cup.shots}/${order.shots})`;
+                banner.innerHTML = `${icon('bulb')} Langkah 2: Tap ${icon('cup')} Tuang untuk memasukkan Espresso (${shift.cup.shots}/${order.shots})`;
             } else {
                 document.getElementById('btn-brew').classList.add('tutorial-highlight');
-                banner.textContent = `💡 Langkah 2: Tap ⚙️ Brew di mesin Espresso`;
+                banner.innerHTML = `${icon('bulb')} Langkah 2: Tap ${icon('gear')} Brew di mesin Espresso`;
             }
             return;
         }
@@ -5335,7 +5600,7 @@
         if (missingIng) {
             const ingBtn = document.getElementById(`ing-btn-${missingIng}`);
             if (ingBtn) ingBtn.classList.add('tutorial-highlight');
-            banner.textContent = `💡 Langkah 3: Masukkan ${INGREDIENTS[missingIng].icon} ${INGREDIENTS[missingIng].name}`;
+            banner.innerHTML = `${icon('bulb')} Langkah 3: Masukkan ${INGREDIENTS[missingIng].icon} ${INGREDIENTS[missingIng].name}`;
             return;
         }
 
@@ -5344,18 +5609,18 @@
             const mc = MACHINES[missingProc];
             const mcEl = document.getElementById(mc.id);
             if (mcEl) mcEl.classList.add('tutorial-highlight');
-            banner.textContent = `💡 Langkah 4: Pakai alat ${mc.icon} ${mc.label} dulu`;
+            banner.innerHTML = `${icon('bulb')} Langkah 4: Pakai alat ${mc.icon} ${mc.label} dulu`;
             return;
         }
         document.getElementById('btn-serve').classList.add('tutorial-highlight');
-        banner.textContent = `💡 Terakhir: Tap ✅ SAJIKAN MINUMAN!`;
+        banner.innerHTML = `${icon('bulb')} Terakhir: Tap ${icon('check')} SAJIKAN MINUMAN!`;
     }
 
     const MACHINES = {
-        tea:   { key: 'tea',   id: 'machine-tea',   icon: '🫖', label: 'Seduh Teh',   short: 'Teh',    dur: 1.6 },
-        blend: { key: 'blend', id: 'machine-blend', icon: '🥤', label: 'Blender',      short: 'Blender', dur: 2.2 },
-        shake: { key: 'shake', id: 'machine-shake', icon: '🧊', label: 'Shaker',       short: 'Shaker', dur: 1.8 },
-        froth: { key: 'froth', id: 'machine-froth', icon: '🥛', label: 'Steam Susu',   short: 'Susu',   dur: 1.6 },
+        tea:   { key: 'tea',   id: 'machine-tea',   icon: icon('teapot'), label: 'Seduh Teh',   short: 'Teh',    dur: 1.6 },
+        blend: { key: 'blend', id: 'machine-blend', icon: icon('blender'), label: 'Blender',      short: 'Blender', dur: 2.2 },
+        shake: { key: 'shake', id: 'machine-shake', icon: icon('shaker'), label: 'Shaker',       short: 'Shaker', dur: 1.8 },
+        froth: { key: 'froth', id: 'machine-froth', icon: icon('frother'), label: 'Steam Susu',   short: 'Susu',   dur: 1.6 },
     };
 
     function renderMachineRack() {
@@ -5373,7 +5638,7 @@
                 isReq && !isDone ? 'is-required' : '',
                 isDone ? 'is-done' : '',
                 isBusy ? 'is-busy' : ''].filter(Boolean).join(' ');
-            const state = isDone ? '✅' : isBusy ? '⏳' : isReq ? '👉' : '·';
+            const state = isDone ? icon('check') : isBusy ? icon('clock') : isReq ? icon('point') : '·';
             const pct = isBusy ? Math.round((busy.progress || 0) * 100) : (isDone ? 100 : 0);
             const disabled = (!isReq || isDone || (busy && !isBusy)) ? 'disabled' : '';
             return `<button type="button" id="${m.id}" onclick="runMachine('${m.key}')" class="${cls}" ${disabled} title="${m.label}">
@@ -5438,7 +5703,7 @@
             if (!shift.rushHour && shift.timeLeft <= 25 && shift.timeLeft > 0) {
                 shift.rushHour = true;
                 document.getElementById('rush-banner').classList.remove('hidden');
-                showFloatingFX('🔥 RUSH HOUR! Tips 2×!', '#ea580c');
+                showFloatingFX(icon('flame') + ' RUSH HOUR! Tips 2×!', '#ea580c');
                 playSound('brew_done');
             }
 
@@ -5475,7 +5740,7 @@
             if (!shift.targetHit && (shift.revenue + shift.tips) >= getDailyTarget(profile.day)) {
                 shift.targetHit = true;
                 burstConfetti(50, 30, 40);
-                showFloatingFX('⭐ TARGET TERCAPAI! 🎉', '#006241');
+                showFloatingFX(icon('star') + ' TARGET TERCAPAI! 🎉', '#006241');
                 playSound('shift_end');
                 triggerHaptic(30);
             }
@@ -5518,11 +5783,11 @@
     window.pourEspressoShot = function () {
         if (!shift.active || shift.paused) return;
         if (shift.espressoShotsReady <= 0) {
-            showToast('⚙️ Brew espresso dulu!');
+            showToast(icon('gear') + ' Brew espresso dulu!');
             return;
         }
         if (!shift.cup) {
-            showToast('🥤 Pilih Gelas Es / Panas dulu!');
+            showToast(icon('cup') + ' Pilih Gelas Es / Panas dulu!');
             return;
         }
         playSound('pour');
@@ -5537,7 +5802,7 @@
     window.addIngredient = function (ingId) {
         if (!shift.active || shift.paused) return;
         if (!shift.cup) {
-            showToast('🥤 Pilih Gelas Es / Panas dulu!');
+            showToast(icon('cup') + ' Pilih Gelas Es / Panas dulu!');
             return;
         }
         if (shift.cup.ingredients.includes(ingId)) {
@@ -5563,7 +5828,7 @@
     window.serveDrink = function () {
         if (!shift.active || shift.paused || !shift.currentOrder) return;
         if (!shift.cup) {
-            showToast('🥤 Belum ada gelas yang diracik!');
+            showToast(icon('cup') + ' Belum ada gelas yang diracik!');
             return;
         }
 
@@ -5592,6 +5857,7 @@
             profile.maxComboEver = Math.max(profile.maxComboEver, shift.combo);
             shift.servedCount += 1;
             shift.tutorialActive = false;
+            evaluateAchievements();
 
             const diffCfg = DIFFICULTY_CONFIG[settings.difficulty] || DIFFICULTY_CONFIG.normal;
             const speedBonus = shift.patience > 60 ? 3000 : shift.patience > 30 ? 1500 : 0;
@@ -5621,7 +5887,7 @@
             else if (!procsOk) reason = `Alat ${MACHINES[pendingProc].icon} ${MACHINES[pendingProc].short} belum jalan!`;
 
             shift.lastFailReason = reason;
-            showFloatingFX(`❌ ${reason}`, '#dc2626');
+            showFloatingFX(icon('x') + ' ' + reason, '#dc2626');
             shift.patience = Math.max(8, shift.patience - 18);
             shift.cup = null;
             renderActiveCup();
@@ -5647,10 +5913,12 @@
         profile.totalStars += starsEarned;
         profile.bestShiftRevenue = Math.max(profile.bestShiftRevenue, totalEarned);
         profile.day += 1;
+        if (starsEarned === 3) profile.perfectShifts = (profile.perfectShifts || 0) + 1;
+        const newAch = evaluateAchievements();
 
         await saveAccountData();
 
-        document.getElementById('sum-stars').textContent = starsEarned > 0 ? '⭐'.repeat(starsEarned) : '☕';
+        document.getElementById('sum-stars').innerHTML = starsEarned > 0 ? icon('star').repeat(starsEarned) : icon('cup');
         document.getElementById('sum-day').textContent = completedDay;
         document.getElementById('sum-next-day').textContent = profile.day;
         document.getElementById('sum-subtitle').textContent = totalEarned >= target
@@ -5660,6 +5928,14 @@
         document.getElementById('sum-revenue').textContent = formatRp(shift.revenue);
         document.getElementById('sum-tips').textContent = `+${formatRp(shift.tips)}`;
         document.getElementById('sum-total').textContent = formatRp(totalEarned);
+
+        const sumAch = document.getElementById('sum-achievements');
+        if (newAch && newAch.length) {
+            sumAch.innerHTML = icon('medal') + ' ' + newAch.map(a => `${a.icon} ${a.name}`).join(' • ');
+            sumAch.classList.remove('hidden');
+        } else {
+            sumAch.classList.add('hidden');
+        }
 
         openModal('modal-summary');
 
@@ -5729,8 +6005,8 @@
             : 'text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-amber-100 text-amber-800';
 
         const steps = [
-            `1. Pilih ${drink.temp === 'iced' ? '🧊 Gelas Es (Iced)' : '🔥 Gelas Panas (Hot)'}`,
-            `2. Brew & Tuang ☕ ${drink.shots}× Espresso Shot`,
+            `1. Pilih ${drink.temp === 'iced' ? `${icon('ice')} Gelas Es (Iced)` : `${icon('flame')} Gelas Panas (Hot)`}`,
+            `2. Brew & Tuang ${icon('cup')} ${drink.shots}× Espresso Shot`,
             ...drink.ingredients.map((id, i) => `${i + 3}. Masukkan ${INGREDIENTS[id].icon} ${INGREDIENTS[id].name}`)
         ];
         document.getElementById('detail-drink-steps').innerHTML = steps.map(s => `<div>${s}</div>`).join('');
@@ -5769,7 +6045,17 @@
         document.getElementById('stat-best-shift').textContent = formatRp(profile.bestShiftRevenue);
         document.getElementById('stat-max-combo').textContent = `x${profile.maxComboEver}`;
         document.getElementById('stat-total-cups').textContent = `${profile.totalCupsServed} Cup`;
-        document.getElementById('stat-total-stars').textContent = `⭐ ${profile.totalStars}`;
+        document.getElementById('stat-total-stars').innerHTML = `${icon('star')} ${profile.totalStars}`;
+
+        const achGotN = Object.keys(profile.achievements || {}).length;
+        document.getElementById('stat-ach-count').textContent = `${achGotN}/${ACHIEVEMENTS.length}`;
+        document.getElementById('stats-achievements').innerHTML = ACHIEVEMENTS.map(a => {
+            const unlocked = !!profile.achievements[a.id];
+            return `<div class="rounded-xl flex flex-col items-center border ${unlocked ? 'bg-amber-100 border-amber-300' : 'bg-[#f3ede2] border-[#e6dfd3] grayscale'}" style="padding:6px 2px;${unlocked ? '' : 'opacity:.45'}" title="${a.desc}">
+                <span class="text-base">${unlocked ? a.icon : icon('lock')}</span>
+                <span class="text-[8px] font-bold text-[#5c493c] leading-tight text-center mt-0.5">${a.name}</span>
+            </div>`;
+        }).join('');
     }
 
     window.pauseShift = function () {
@@ -5868,7 +6154,7 @@
         const el = document.createElement('div');
         el.className = 'absolute left-1/2 top-1/2 animate-float-up px-3 py-1 rounded-full text-white text-xs font-extrabold shadow-lg whitespace-nowrap';
         el.style.backgroundColor = bgColor;
-        el.textContent = text;
+        el.innerHTML = text;
         layer.appendChild(el);
         setTimeout(() => el.remove(), 980);
     }
@@ -5876,7 +6162,7 @@
     let toastTimer = null;
     function showToast(msg) {
         const box = document.getElementById('toast-box');
-        document.getElementById('toast-msg').textContent = msg;
+        document.getElementById('toast-msg').innerHTML = msg;
         box.classList.remove('opacity-0', 'translate-y-3');
         if (toastTimer) clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
