@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="app-version" content="2026-12-09-8">
+    <meta name="app-version" content="2026-12-09-11">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#006241">
@@ -110,6 +110,12 @@
         }
         html.tiny-app .ingredients-grid { max-height: 76px; }
         html.tiny-app #order-card { padding: 7px; }
+        /* Layar tiny: padatkan HUD & meja supaya panduan tidak menutup label counter */
+        html.tiny-app .game-hud { border-bottom-width: 2px; padding-bottom: 4px; }
+        html.tiny-app .wood-counter { padding-top: 5px; padding-bottom: 5px; }
+        html.tiny-app .wood-shelf { padding-top: 4px; }
+        html.tiny-app .ing-btn { min-height: 48px; }
+        html.tiny-app .machine-rack { margin-bottom: 3px; }
         html.tiny-app #dialogue-text {
             display: -webkit-box;
             -webkit-box-orient: vertical;
@@ -198,6 +204,23 @@
             .title-fx > * { opacity: 0.3; }
         }
 
+        /* Lonceng notifikasi update — titik merah berkedip */
+        .update-dot {
+            position: absolute;
+            top: -3px;
+            right: -3px;
+            width: 11px;
+            height: 11px;
+            background: #ef4444;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            animation: bellPulse 1.1s ease-in-out infinite;
+        }
+        @keyframes bellPulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.4); opacity: 0.7; }
+        }
+
         /* Latar dinding kafe bertekstur lembut */
         .cafe-wall {
             background-color: #f6f1e7;
@@ -230,10 +253,11 @@
             align-items: center;
             gap: 1px;
             padding: 6px 6px 8px;
-            background: #ffffff;
-            border: 1.5px solid #e3d9c8;
-            border-bottom: 3px solid #d1c4ae;
-            border-radius: 13px;
+            background: linear-gradient(180deg, #fffdf8, #f3ecdf);
+            border: 2px solid #d8c7a5;
+            border-bottom: 4px solid #b39b70;
+            border-radius: 14px;
+            box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, 0.2);
             overflow: hidden;
             transition: transform 0.1s ease, box-shadow 0.15s ease;
         }
@@ -397,19 +421,22 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            background: #ffffff;
-            border: 1.5px solid #e3d9c8;
-            border-bottom: 3px solid #d1c4ae;
-            border-radius: 13px;
+            background: linear-gradient(180deg, #fffdf8 0%, #f5eee1 100%);
+            border: 2px solid #d8c7a5;
+            border-bottom: 4px solid #b39b70;
+            border-radius: 14px;
             padding: 6px 2px;
             min-height: 54px;
             text-align: center;
+            box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, 0.22);
         }
 
         .ing-btn.active-in-cup {
-            background: #e6f5ee;
-            border-color: #007d54;
-            border-bottom-color: #004f34;
+            background: linear-gradient(180deg, #edfdf5 0%, #c7f3df 100%);
+            border-color: #00a86b;
+            border-bottom-color: #007a4f;
+            box-shadow: 0 0 0 2px rgba(0, 168, 107, 0.4), inset 0 1px 0 #fff, 0 3px 0 rgba(0, 0, 0, 0.25);
+            transform: translateY(-2px);
         }
 
         /* Grid katalog lobby 3 kolom terkunci rapi */
@@ -562,6 +589,144 @@
             position: fixed; inset: 0; pointer-events: none; z-index: 2147483645;
             background: radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(26,14,6,0.16) 100%);
         }
+
+        /* =========================================================
+           ROMBAK VISUAL LAYAR PERMAINAN — gaya game kafe sesungguhnya
+           ========================================================= */
+        /* HUD arkade atas: kapsul-kapsul ala game, bukan baris data */
+        .game-hud {
+            background: linear-gradient(180deg, #0b6a49 0%, #006241 55%, #004a31 100%);
+            color: #fff;
+            border-bottom: 3px solid #f59e0b;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2), inset 0 -8px 14px rgba(0, 0, 0, 0.18);
+        }
+        .hud-day {
+            background: linear-gradient(180deg, #fcd34d, #f59e0b);
+            color: #4a2c07;
+            border: 1.5px solid rgba(255, 255, 255, 0.7);
+            border-radius: 999px;
+            box-shadow: 0 2px 0 #b45309;
+        }
+        .hud-timer {
+            background: #10231c;
+            border: 2px solid rgba(251, 191, 36, 0.55);
+            border-radius: 999px;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65), 0 0 0 2px rgba(0, 0, 0, 0.2);
+            padding-left: 10px;
+            padding-right: 10px;
+        }
+        .hud-timer .icn { color: #fbbf24; }
+        #hud-timer { font-size: 13px; letter-spacing: 1px; color: #fde68a; }
+        .hud-coin {
+            background: rgba(31, 21, 8, 0.78);
+            border: 2px solid rgba(251, 191, 36, 0.5);
+            border-radius: 999px;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+            padding: 3px 10px 3px 7px;
+        }
+        .hud-coin .icn { color: #fbbf24; }
+        #hud-revenue { color: #fcd34d; }
+        .hud-act {
+            background: rgba(0, 0, 0, 0.32);
+            border: 2px solid rgba(255, 255, 255, 0.22);
+            border-radius: 999px;
+        }
+        #hud-target-bar {
+            background: linear-gradient(90deg, #fcd34d, #f59e0b, #fb923c);
+            box-shadow: 0 0 6px rgba(251, 191, 36, 0.7);
+        }
+
+        /* Nota pesanan: kertas kafe bergaris + tepi bawah bergerigi, sedikit miring */
+        .order-receipt {
+            background:
+                repeating-linear-gradient(0deg, transparent 0 21px, rgba(120, 100, 70, 0.05) 21px 22px),
+                linear-gradient(180deg, #fffef9 0%, #fdf8ea 100%);
+            border: 1px solid #e9e0c8;
+            border-radius: 4px;
+            padding: 10px;
+            transform: rotate(-0.65deg);
+            box-shadow: 0 1px 0 #fff inset;
+            filter: drop-shadow(0 6px 10px rgba(50, 32, 14, 0.3));
+            clip-path: polygon(0 0, 100% 0, 100.0% 100%, 92.86% calc(100% - 7px), 85.71% 100%, 78.57% calc(100% - 7px), 71.43% 100%, 64.29% calc(100% - 7px), 57.14% 100%, 50.0% calc(100% - 7px), 42.86% 100%, 35.71% calc(100% - 7px), 28.57% 100%, 21.43% calc(100% - 7px), 14.29% 100%, 7.14% calc(100% - 7px), 0 calc(100% - 7px));
+        }
+
+        /* Mesin espresso fisik: badan logam, baut emas, tombol timbul */
+        .espresso-machine {
+            background: linear-gradient(180deg, #55483f 0%, #2e2622 10%, #241d1a 60%, #191310 100%);
+            border: 2px solid #5d4f45;
+            border-radius: 14px 14px 10px 10px;
+            color: #fff;
+            padding: 8px;
+            position: relative;
+            box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.16), inset 0 -10px 18px rgba(0, 0, 0, 0.55), 0 4px 0 rgba(0, 0, 0, 0.4);
+        }
+        .espresso-machine::before {
+            content: '';
+            position: absolute;
+            top: 5px;
+            left: 10px;
+            right: 10px;
+            height: 5px;
+            background:
+                radial-gradient(circle at 3px 2.5px, #e0b45f 2.4px, transparent 3px),
+                radial-gradient(circle at calc(100% - 3px) 2.5px, #e0b45f 2.4px, transparent 3px);
+            pointer-events: none;
+        }
+        #espresso-count-badge {
+            background: #052e22;
+            border: 1px solid #34d399;
+            color: #6ee7b7;
+            box-shadow: 0 0 8px rgba(52, 211, 153, 0.45);
+        }
+        #btn-brew, #btn-pour {
+            border-radius: 999px;
+            border: 1.5px solid rgba(255, 255, 255, 0.28);
+            box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
+        }
+        #btn-brew:active:not(:disabled), #btn-pour:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+        }
+
+        /* Nampan barista (gelas aktif): nampan fisik, bukan kartu UI */
+        .cup-tray {
+            background: linear-gradient(180deg, #fffdf7 0%, #f4ecdb 100%);
+            border: 2px solid #cbb391;
+            border-radius: 14px;
+            padding: 8px;
+            box-shadow: inset 0 4px 9px rgba(95, 62, 26, 0.22), inset 0 -2px 0 rgba(255, 255, 255, 0.8), 0 3px 0 rgba(95, 62, 26, 0.35);
+        }
+
+        /* Rak bawah: papan kayu gelap tempat slot bahan & tombol aksi */
+        .wood-shelf {
+            background:
+                repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.06) 0 2px, transparent 2px 30px),
+                linear-gradient(180deg, #8a5a2e 0%, #6b421f 100%);
+            border-top: 3px solid #e6be92;
+            box-shadow: inset 0 8px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Tombol aksi utama makin berasa "tombol game" */
+        #btn-serve {
+            background: linear-gradient(180deg, #22c55e 0%, #007d54 55%, #006241 100%);
+            box-shadow: 0 5px 0 #003e29, 0 10px 18px rgba(0, 98, 65, 0.35), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+            border-radius: 16px;
+            border: 1.5px solid rgba(255, 255, 255, 0.35);
+            letter-spacing: 0.6px;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+        #btn-serve:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #003e29, inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+        }
+        #btn-cup-iced, #btn-cup-hot {
+            border-radius: 14px;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.18);
+        }
+        #btn-cup-iced:active, #btn-cup-hot:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+        }
 </style>
 </head>
 <body>
@@ -633,12 +798,16 @@
 
         <!-- Baris Atas: Status Server / Cloud & Tombol Pengaturan -->
         <header id="title-topbar" class="px-4 pb-2 safe-top flex items-center justify-between gap-2 relative z-10 shrink-0">
-            <div class="inline-flex items-center gap-1.5 bg-black/25 border border-white/15 px-3 py-1.5 rounded-full text-[10px] font-bold text-emerald-100">
-                <span id="title-cloud-dot" class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
-                <span id="title-cloud-label">Menyiapkan Cloud...</span>
+            <div class="inline-flex items-center gap-1.5 bg-black/25 border border-white/15 px-3 py-1.5 rounded-full text-[10px] font-bold text-emerald-100 min-w-0 shrink">
+                <span id="title-cloud-dot" class="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0"></span>
+                <span id="title-cloud-label" class="truncate">Menyiapkan Cloud...</span>
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
+                <button type="button" id="title-update-bell" onclick="openUpdateDialog()" title="Notifikasi update" aria-label="Notifikasi update tersedia" class="update-bell hidden game-btn relative w-9 h-9 flex items-center justify-center bg-amber-400/90 hover:bg-amber-300 border border-amber-200/70 rounded-full text-[#2c1a12] p-0 shrink-0">
+                    <span data-icon="refresh"></span>
+                    <span class="update-dot"></span>
+                </button>
                 <button type="button" id="title-bgm-btn" onclick="toggleTitleBgm()" title="Musik latar" aria-label="Nyalakan atau matikan musik latar" class="game-btn w-9 h-9 flex items-center justify-center bg-white/15 hover:bg-white/25 border border-white/20 rounded-full text-white p-0 shrink-0">
                     <span id="title-bgm-icon"></span>
                 </button>
@@ -742,6 +911,11 @@
                 </div>
 
                 <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="lobby-update-bell" onclick="openUpdateDialog()" title="Notifikasi update" aria-label="Notifikasi update tersedia" class="update-bell hidden game-btn relative bg-amber-400/90 hover:bg-amber-300 px-2.5 py-1 rounded-full border border-amber-200/70 text-[#2c1a12] text-[10px] font-bold flex items-center gap-1 shrink-0">
+                        <span data-icon="refresh"></span>
+                        <span>Update</span>
+                        <span class="update-dot"></span>
+                    </button>
                     <button type="button" onclick="goToTitleScreen()" title="Menu Utama" class="game-btn bg-black/25 hover:bg-black/35 px-2.5 py-1 rounded-full border border-white/15 text-[10px] font-bold text-white">
                         <span data-icon="home">🏠</span> Awal
                     </button>
@@ -881,26 +1055,29 @@
     <section id="screen-game" class="hidden flex-1 flex flex-col cafe-wall overflow-hidden relative">
 
         <!-- HEADER SHIFT HIJAU COMPACT -->
-        <header id="game-header" class="bg-[#006241] text-white px-3 pb-2 safe-top shadow-md shrink-0 z-20">
+        <header id="game-header" class="game-hud px-3 pb-2 safe-top shrink-0 z-20">
             <div class="flex items-center justify-between gap-1.5">
                 <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="bg-white/15 px-2 py-1 rounded-lg text-[10px] font-extrabold shrink-0">H<span id="hud-day">1</span></span>
-                    <div id="hud-timer-box" class="bg-black/25 px-2.5 py-1 rounded-lg text-xs font-extrabold flex items-center gap-1 shrink-0">
+                    <span class="hud-day px-2.5 py-1 text-[10px] font-extrabold shrink-0">H<span id="hud-day">1</span></span>
+                    <div id="hud-timer-box" class="hud-timer px-2.5 py-1 text-xs font-extrabold flex items-center gap-1 shrink-0">
                         <span><span data-icon="clock">⏱</span></span>
                         <span id="hud-timer">01:30</span>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <div class="bg-emerald-950/45 border border-emerald-400/25 px-2.5 py-1 rounded-lg text-right leading-tight">
-                        <div id="hud-revenue" class="text-[11px] font-extrabold text-amber-300">Rp0</div>
-                        <div id="hud-combo" class="text-[9px] text-emerald-200 font-bold">Combo x0</div>
+                    <div class="hud-coin flex items-center gap-1.5 text-right leading-tight">
+                        <span class="text-sm shrink-0"><span data-icon="coin">🪙</span></span>
+                        <div>
+                            <div id="hud-revenue" class="text-[11px] font-extrabold text-amber-300">Rp0</div>
+                            <div id="hud-combo" class="text-[9px] text-emerald-200 font-bold">Combo x0</div>
+                        </div>
                     </div>
 
-                    <button type="button" onclick="openRecipesDuringShift()" title="Buku Resep" class="game-btn w-8 h-8 rounded-lg bg-white/15 border border-white/15 flex items-center justify-center text-sm">
+                    <button type="button" onclick="openRecipesDuringShift()" title="Buku Resep" class="game-btn hud-act w-8 h-8 flex items-center justify-center text-sm">
                         <span data-icon="book">📖</span>
                     </button>
-                    <button type="button" onclick="pauseShift()" title="Jeda Shift" class="game-btn w-8 h-8 rounded-lg bg-white/15 border border-white/15 flex items-center justify-center text-sm">
+                    <button type="button" onclick="pauseShift()" title="Jeda Shift" class="game-btn hud-act w-8 h-8 flex items-center justify-center text-sm">
                         <span data-icon="pause">⏸</span>
                     </button>
                 </div>
@@ -943,7 +1120,7 @@
                     <canvas id="customer-canvas" width="108" height="138" aria-label="Animasi pelanggan 2D"></canvas>
                 </div>
 
-                <div id="order-card" class="flex-1 min-w-0 bg-white rounded-2xl p-2.5 shadow-md border border-[#e6ddd0] relative">
+                <div id="order-card" class="order-receipt flex-1 min-w-0 relative">
                     <div class="flex items-center gap-2">
                         <button type="button" onclick="peekCurrentOrderRecipe()" id="order-drink-img" title="Tap untuk intip resep" class="game-btn w-12 h-14 rounded-xl bg-[#f7f3ec] border border-[#eae1d4] flex items-center justify-center shrink-0 p-1">
                         </button>
@@ -986,7 +1163,7 @@
             <div id="machine-rack" class="machine-rack mb-2"></div>
             <div class="grid grid-cols-12 gap-2.5 items-stretch">
                 <!-- Mesin Espresso -->
-                <div class="col-span-5 bg-[#231d1a] text-white rounded-2xl p-2 flex flex-col justify-between border border-[#443832] shadow-inner">
+                <div class="espresso-machine col-span-5 flex flex-col justify-between">
                     <div class="flex items-center justify-between">
                         <span class="text-[9px] font-extrabold tracking-wider text-amber-200">ESPRESSO</span>
                         <span id="espresso-count-badge" class="text-[9px] font-extrabold bg-emerald-800 text-emerald-100 px-1.5 py-0.5 rounded-md">0/2</span>
@@ -1013,7 +1190,7 @@
                 </div>
 
                 <!-- Gelas Racikan Aktif -->
-                <div class="col-span-7 bg-[#fbf8f2] rounded-2xl p-2 border border-[#e4d8c6] shadow-inner flex items-center gap-2 min-w-0">
+                <div class="cup-tray col-span-7 flex items-center gap-2 min-w-0">
                     <div id="active-cup-visual" class="w-16 h-20 rounded-xl border-2 border-dashed border-[#cbbba4] bg-[#f4ede2] flex flex-col items-center justify-center shrink-0 p-1 text-center">
                         <span class="text-lg"><span data-icon="cup">🥤</span></span>
                         <span class="text-[8px] font-bold text-[#8a7562] leading-tight mt-0.5">Pilih Gelas</span>
@@ -1031,7 +1208,7 @@
         </div>
 
         <!-- ZONA JEMPOL BAWAH (GELAS + GRID 5x2 BAHAN + AKSI) -->
-        <div class="bg-[#f5efe4] px-3 pt-2 safe-bottom border-t border-[#e2d6c3] shrink-0 space-y-2">
+        <div class="wood-shelf px-3 pt-2 safe-bottom shrink-0 space-y-2">
             <div class="grid grid-cols-2 gap-2">
                 <button type="button" id="btn-cup-iced" onclick="selectCup('iced')" class="game-btn bg-white border-2 border-sky-400 py-2 rounded-xl text-[11px] font-extrabold text-sky-900 flex items-center justify-center gap-1.5 shadow-sm">
                     <span><span data-icon="ice" data-fill="#7dd3fc">🧊</span></span> Gelas Es (Iced)
@@ -1464,6 +1641,26 @@
     <!-- ========================================================= -->
     <!-- MODAL 4: JEDA SHIFT (PAUSE)                               -->
     <!-- ========================================================= -->
+    <!-- DIALOG NOTIFIKASI UPDATE (dibuka dari lonceng) -->
+    <div id="modal-update" class="hidden absolute inset-0 z-50 bg-black/65 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-xs p-5 text-center shadow-2xl animate-pop-in space-y-3">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-100 border border-emerald-200 flex items-center justify-center">
+                <span data-icon="refresh" class="text-2xl text-emerald-700">🔄</span>
+            </div>
+            <h2 class="font-display text-xl font-bold text-[#2c1a12]">Ada Update Baru!</h2>
+            <p id="update-dialog-text" class="text-xs text-[#7c695b] font-bold">Versi server: —</p>
+            <p class="text-[10px] text-[#9c8a7b] leading-relaxed">Update dipasang otomatis saat halaman dimuat ulang. Progres baristamu aman tersimpan.</p>
+            <div class="space-y-2 pt-1">
+                <button type="button" onclick="applyAppUpdate()" class="game-btn btn-gold w-full py-3 rounded-xl text-[#2c1a12] font-display font-bold flex items-center justify-center gap-2">
+                    <span><span data-icon="refresh">🔄</span></span> Muat Ulang &amp; Pasang
+                </button>
+                <button type="button" onclick="closeModal('modal-update')" class="game-btn w-full py-2.5 rounded-xl text-xs font-bold text-[#5d4b3f] bg-[#f3ede3] hover:bg-[#eae0d0] border border-[#e2d6c3]">
+                    Nanti Saja
+                </button>
+            </div>
+        </div>
+    </div>
+
     <div id="modal-pause" class="hidden absolute inset-0 z-50 bg-black/65 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-xs p-5 text-center shadow-2xl animate-pop-in space-y-3">
             <div class="text-3xl"><span data-icon="pause"><span data-icon="pause">⏸</span>️</span></div>
@@ -4903,7 +5100,8 @@
     };
 
     window.enterLobby = function () {
-        bgmStop();
+        bgmSetTrack('menu');
+        bgmEnsure();
         document.getElementById('screen-title').classList.add('hidden');
         document.getElementById('screen-game').classList.add('hidden');
         document.getElementById('screen-lobby').classList.remove('hidden');
@@ -4926,6 +5124,7 @@
         refreshTitleVersion();
         const bgmIcon = document.getElementById('title-bgm-icon');
         if (bgmIcon) bgmIcon.innerHTML = icon(settings.bgm ? 'volume' : 'volumex');
+        bgmSetTrack('menu');
         bgmEnsure();
 
         if (logged) {
@@ -5037,19 +5236,38 @@
         } catch (e) { /* abaikan */ }
     }
 
-    /* ===== BGM LAYAR AWAL — musik kafe prosedural (Web Audio, tanpa file, loop4 bar @104 BPM) ===== */
-    const BGM_BPM = 104;
-    const BGM_STEP_DUR = 60 / BGM_BPM / 2;   // satu langkah = nada seperdelapan
-    const BGM_STEPS = 32;                    //4 bar ×8 langkah
-    const BGM_MELODY = { // langkah → [midi, durasi-langkah] — melodi music box ceria
-        0: [76, 2], 2: [79, 1], 3: [81, 2], 5: [79, 1], 6: [76, 2],
-        8: [74, 2], 10: [76, 1], 11: [79, 2], 13: [76, 1], 14: [74, 2],
-        16: [72, 2], 18: [76, 1], 19: [79, 2], 21: [81, 1], 22: [79, 2],
-        24: [76, 2], 26: [74, 1], 27: [76, 1], 28: [79, 2], 30: [81, 1], 31: [84, 1]
+        /* ===== BGM — musik kafe prosedural (Web Audio, tanpa file) =====
+       Dua tema: 'menu' (layar awal & lobi) dan 'game' (saat shift berjalan) */
+    const BGM_STEPS = 32; //4 bar ×8 langkah
+    const BGM_TRACKS = {
+        menu: { // ceria & mengalun — C Am F G @104 BPM
+            bpm: 104,
+            melody: {
+                0: [76, 2], 2: [79, 1], 3: [81, 2], 5: [79, 1], 6: [76, 2],
+                8: [74, 2], 10: [76, 1], 11: [79, 2], 13: [76, 1], 14: [74, 2],
+                16: [72, 2], 18: [76, 1], 19: [79, 2], 21: [81, 1], 22: [79, 2],
+                24: [76, 2], 26: [74, 1], 27: [76, 1], 28: [79, 2], 30: [81, 1], 31: [84, 1]
+            },
+            chords: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]],
+            bass: [[48, 55], [45, 52], [41, 48], [43, 50]],
+            bassDense: false
+        },
+        game: { // lebih energik — F G Em Am @112 BPM, bass8an naik-turun
+            bpm: 112,
+            melody: {
+                0: [81, 2], 2: [79, 1], 3: [77, 2], 5: [76, 1], 6: [77, 1], 7: [79, 1],
+                8: [79, 2], 10: [81, 1], 11: [83, 2], 13: [81, 1], 14: [79, 2],
+                16: [76, 2], 18: [79, 1], 19: [83, 2], 21: [81, 1], 22: [79, 2],
+                24: [81, 2], 26: [79, 1], 27: [76, 2], 29: [74, 1], 30: [76, 1], 31: [79, 1]
+            },
+            chords: [[53, 57, 60], [55, 59, 62], [52, 55, 59], [57, 60, 64]],
+            bass: [[41, 48], [43, 50], [40, 47], [45, 52]],
+            bassDense: true
+        }
     };
-    const BGM_CHORDS = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]]; // C Am F G
-    const BGM_BASS = [[48, 55], [45, 52], [41, 48], [43, 50]];                 // akar + kuint per bar
-    const BGM = { timer: null, nextTime: 0, step: 0, master: null, noiseBuf: null, scheduled: 0 };
+    let bgmTrackName = 'menu';
+    let bgmPendingTrack = null;
+    const BGM = { timer: null, nextTime: 0, step: 0, master: null, noiseBuf: null, scheduled: 0, track: 'menu' };
 
     function bgmMidiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
@@ -5088,42 +5306,46 @@
         src.start(t);
     }
 
-    function bgmScheduleStep(step, t) {
+        function bgmScheduleStep(step, t) {
         const ctx = audioCtx;
         if (!ctx) return;
         const volScale = Math.max(0, settings.volume) / 100;
         if (volScale <= 0) return;
+        const T = BGM_TRACKS[bgmTrackName];
+        const stepDur = 60 / T.bpm / 2;
         const bar = Math.floor(step / 8) % 4;
         const inBar = step % 8;
-        const mel = BGM_MELODY[step];
-        if (mel) bgmPluck(ctx, bgmMidiToFreq(mel[0]), t, mel[1] * BGM_STEP_DUR * 0.95, 0.055 * volScale, 'triangle');
-        if (inBar === 0 || inBar === 4) {
-            bgmPluck(ctx, bgmMidiToFreq(BGM_BASS[bar][inBar === 0 ? 0 : 1]), t, BGM_STEP_DUR * 3.4, 0.05 * volScale, 'triangle');
-        }
-        if (inBar === 0) {
-            BGM_CHORDS[bar].forEach(m => bgmPluck(ctx, bgmMidiToFreq(m), t + 0.02, BGM_STEP_DUR * 7.4, 0.016 * volScale, 'sine'));
-        }
+        const mel = T.melody[step];
+        if (mel) bgmPluck(ctx, bgmMidiToFreq(mel[0]), t, mel[1] * stepDur * 0.95, 0.055 * volScale, 'triangle');
+        let bassIdx = -1;
+        if (T.bassDense) { if (inBar % 2 === 0) bassIdx = (inBar % 4 === 0) ? 0 : 1; }
+        else { if (inBar === 0) bassIdx = 0; else if (inBar === 4) bassIdx = 1; }
+        if (bassIdx >= 0) bgmPluck(ctx, bgmMidiToFreq(T.bass[bar][bassIdx]), t, stepDur * (T.bassDense ? 1.9 : 3.4), 0.05 * volScale, 'triangle');
+        if (inBar === 0) T.chords[bar].forEach(m => bgmPluck(ctx, bgmMidiToFreq(m), t + 0.02, stepDur * 7.4, 0.016 * volScale, 'sine'));
         bgmShaker(ctx, t, (inBar % 2 === 0 ? 0.02 : 0.011) * volScale);
         BGM.scheduled++;
     }
 
-    function bgmTick() {
+        function bgmTick() {
         try {
             const ctx = audioCtx;
             if (!ctx || ctx.state !== 'running') return;
             while (BGM.nextTime < ctx.currentTime + 0.18) {
                 bgmScheduleStep(BGM.step, Math.max(BGM.nextTime, ctx.currentTime + 0.02));
-                BGM.nextTime += BGM_STEP_DUR;
+                BGM.nextTime += 60 / BGM_TRACKS[bgmTrackName].bpm / 2;
                 BGM.step = (BGM.step + 1) % BGM_STEPS;
+                if (BGM.step % 8 === 0 && bgmPendingTrack) { // ganti tema di awal bar — mulus
+                    bgmTrackName = bgmPendingTrack;
+                    bgmPendingTrack = null;
+                    BGM.track = bgmTrackName;
+                }
             }
         } catch (e) { /* jangan pernah bikin error console */ }
     }
 
-    function bgmEnsure() {
+        function bgmEnsure() {
         try {
             if (!settings.bgm || settings.volume <= 0) return;
-            const titleEl = document.getElementById('screen-title');
-            if (!titleEl || titleEl.classList.contains('hidden')) return;
             const ctx = getAudioCtx();
             if (!ctx) return;
             if (ctx.state === 'suspended') ctx.resume().catch(() => {});
@@ -5140,10 +5362,15 @@
         } catch (e) { /* abaikan */ }
     }
 
-    function bgmStop() {
-        if (BGM.timer) {
-            clearInterval(BGM.timer);
-            BGM.timer = null;
+        function bgmSetTrack(name) {
+        if (!BGM_TRACKS[name] || name === bgmTrackName) return;
+        if (BGM.timer && audioCtx && audioCtx.state === 'running') {
+            bgmPendingTrack = name; // berlaku di awal bar berikutnya
+        } else {
+            bgmTrackName = name;
+            bgmPendingTrack = null;
+            BGM.track = name;
+            if (BGM.timer) BGM.step = 0;
         }
     }
 
@@ -5171,7 +5398,7 @@
 
     // Musik menyala pada sentuhan pertama (kebijakan autoplay) & saat tab aktif kembali
     document.addEventListener('pointerdown', () => {
-        if (!document.getElementById('screen-title').classList.contains('hidden')) bgmEnsure();
+        bgmEnsure();
     }, { passive: true });
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') bgmStop();
@@ -5598,6 +5825,8 @@
 
         document.getElementById('screen-lobby').classList.add('hidden');
         document.getElementById('screen-game').classList.remove('hidden');
+        bgmSetTrack('game');
+        bgmEnsure();
         document.getElementById('rush-banner').classList.add('hidden');
         document.getElementById('hud-diff-label').textContent = `Counter Point Coffee • ${diffCfg.label}`;
 
@@ -6486,7 +6715,7 @@
                 showToast('\u2705 Tidak ada update \u2014 sudah versi terbaru, bro!');
             } else {
                 if (status) status.textContent = 'Update tersedia! Memuat ulang...';
-                showToast('\U0001F504 Update tersedia! Memuat ulang...');
+                showToast('🔄 Update tersedia! Memuat ulang...');
                 await applyAppUpdate();
             }
         } catch (e) {
@@ -6499,6 +6728,7 @@
     }
 
     async function applyAppUpdate() {
+        try { sessionStorage.setItem('pcUpdateFrom', getRunningVersion()); } catch (e) { /* abaikan */ }
         try {
             const keys = await caches.keys();
             await Promise.all(keys
@@ -6512,20 +6742,39 @@
         location.reload();
     }
 
+    let pendingUpdateV = '';
+    function setUpdateBell(serverV) {
+        pendingUpdateV = serverV;
+        document.querySelectorAll('.update-bell').forEach(el => el.classList.remove('hidden'));
+        const body = document.getElementById('update-dialog-text');
+        if (body) body.textContent = `Versi server: build ${serverV} • versi kamu: build ${getRunningVersion()}`;
+    }
+
+    window.openUpdateDialog = function () {
+        playSound('tap');
+        const body = document.getElementById('update-dialog-text');
+        if (body && pendingUpdateV) body.textContent = `Versi server: build ${pendingUpdateV} • versi kamu: build ${getRunningVersion()}`;
+        openModal('modal-update');
+    };
+
     async function silentUpdateCheck() {
-        if (appUpdating || appUpdateToastShown) return;
+        if (appUpdating) return;
         try {
             const serverV = getServerVersion(await fetchServerIndex());
             const runningV = getRunningVersion();
             if (serverV && runningV && serverV !== runningV) {
-                appUpdateToastShown = true;
-                showToast('\U0001F504 Ada update baru! Buka \u2699\uFE0F Pengaturan \u2192 Periksa.');
+                setUpdateBell(serverV);
+                if (!appUpdateToastShown) {
+                    appUpdateToastShown = true;
+                    showToast('🔄 Ada update baru! Ketuk 🔔 lonceng untuk memasang.');
+                }
             }
-        } catch (e) { /* offline \u2014 diamkan */ }
+        } catch (e) { /* offline — diamkan */ }
     }
 
-    // Dipakai onclick="checkAppUpdate()" di HTML (harus global)
+        // Dipakai onclick="checkAppUpdate()" di HTML (harus global)
     window.checkAppUpdate = checkAppUpdate;
+    window.applyAppUpdate = applyAppUpdate;
 
     /* =========================================================================
        10. INISIALISASI HALAMAN
@@ -6572,6 +6821,14 @@
         renderTitleScreen();
         renderSettingsUI();
         initCloudBackend();
+        // Kabar gembira setelah update terpasang (flag dari applyAppUpdate)
+        try {
+            const fromV = sessionStorage.getItem('pcUpdateFrom');
+            if (fromV) {
+                sessionStorage.removeItem('pcUpdateFrom');
+                setTimeout(() => showToast(`✨ Update terpasang — kamu di build ${getRunningVersion()}!`), 1000);
+            }
+        } catch (e) { /* abaikan */ }
         // PWA: pasang game ke layar utama HP (diamkan bila tidak didukung)
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -1,4 +1,4 @@
-# ☕ Point Coffee — Barista Simulator (v1.4.2 · build `2026-12-09-8`)
+# ☕ Point Coffee — Barista Simulator (v1.4.5 · build `2026-12-09-11`)
 
 Game simulasi barista Point Coffee (kedai kopi Indomaret). Berbasis **web**, jadi bisa
 dimainkan dari **HP Android maupun iPhone** lewat browser — satu link untuk semua orang.
@@ -33,8 +33,11 @@ dari **⚙️ Pengaturan → Pembaruan Aplikasi** (membandingkan stempel di HP v
 | `2026-12-09-6` | **Ikon berwarna (duotone)** — bahan/mesin/lencana sesuai paletnya + dokumentasi (README) ini |
 | `2026-12-09-7` | **Fix bahan terpotong** — petunjuk `Racik:` jadi chip (nama panjang tampil penuh, wrap rapi tanpa ellipsis) + tag "Isi Gelasmu" tidak lagi dipotong `max-height` |
 | `2026-12-09-8` | **Layar awal hidup** — footer versi otomatis ikut build terbaru, backsound kafe prosedural (BGM bisa dimatikan), latar animasi ringan (cahaya menyapu, biji kopi melayang, kilau & uap) |
+| `2026-12-09-9` | **BGM dua tema** (menu & shift berjalan, ganti mulus di awal bar) + **lonceng notifikasi update** (badge merah berkedip di lobi & layar awal, dialog pasang-update sekali klik, toast sukses setelah reload) |
+| `2026-12-09-10` | Rapihan topbar layar awal — status cloud tidak lagi pecah baris saat lonceng update tampil |
+| `2026-12-09-11` | **Rombak total layar permainan** — HUD arkade (kapsul timer/koin), pesanan jadi nota kafe bergerigi miring, mesin espresso logam berbaut, nampan barista, rak bahan kayu + slot timbul, tombol aksi3D |
 
-Cache service worker ikut naik tiap rilis: `point-coffee-v1` … `point-coffee-v7`.
+Cache service worker ikut naik tiap rilis: `point-coffee-v1` … `point-coffee-v10`.
 
 ---
 
@@ -44,7 +47,7 @@ Cache service worker ikut naik tiap rilis: `point-coffee-v1` … `point-coffee-v
 pointcoffee-web/
 ├── index.html          ← seluruh game (HTML + CSS + JS dalam1 file, Tailwind sudah compile)
 ├── manifest.webmanifest← identitas aplikasi PWA (+ field "version" = stempel rilis)
-├── sw.js               ← service worker: offline + deteksi versi baru (CACHE point-coffee-v7)
+├── sw.js               ← service worker: offline + deteksi versi baru (CACHE point-coffee-v10)
 ├── vercel.json         ← konfigurasi deploy Vercel
 ├── test_v4.py          ← suite uji otomatis (55 cek) — opsional, butuh Python + Playwright
 ├── README.md           ← dokumen ini (ikuti stempel versi di header)
@@ -273,7 +276,7 @@ Sistemnya begini:
 **Aturan wajib pengembang (biar pemain & kamu sendiri bisa melacak versi):**
 
 1. Naikkan stempel `<meta name="app-version" content="YYYY-MM-DD-N">` di `<head>` index.html
-2. Naikkan `CACHE` di `sw.js` (mis. `point-coffee-v7`)
+2. Naikkan `CACHE` di `sw.js` (mis. `point-coffee-v10`)
 3. Naikkan `"version"` di `manifest.webmanifest`
 4. Tambah baris baru di tabel **Riwayat Versi** di README ini
 
