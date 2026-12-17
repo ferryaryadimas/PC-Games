@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Suite uji Point Coffee v1.4 — cek lama (11) + fitur pelanggan 2D animasi."""
-import asyncio, re, threading, functools, http.server, sys
+import asyncio, os, re, threading, functools, http.server, sys
 from playwright.async_api import async_playwright
 
-ROOT = '/home/user/pointcoffee-web'
+ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = 8143
 results = []
 
@@ -92,7 +92,11 @@ async def main():
 
     js_errors = []
     async with async_playwright() as p:
-        browser = await p.chromium.launch()
+        # CHROME_PATH (opsional): pakai binary Chromium lokal, mis. lingkungan CI
+        # tanpa akses ke CDN Playwright. Tanpa env ini → browser bawaan Playwright.
+        chrome = os.environ.get('CHROME_PATH')
+        browser = await p.chromium.launch(
+            executable_path=chrome, args=['--no-sandbox'] if chrome else [])
         ctx = await browser.new_context(viewport={'width': 390, 'height': 844})
         # percepat waktu shift ×10 (rAF) supaya shift 90 dtk ≈ 9 dtk nyata
         await ctx.add_init_script("""
