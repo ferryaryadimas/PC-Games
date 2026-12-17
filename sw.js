@@ -6,9 +6,16 @@
      diperbarui di latar (stale-while-revalidate).
    • Tombol "🔄 Periksa" di Pengaturan membersihkan cache + reload
      bila ada versi baru; kalau tidak ada, muncul keterangan. */
-const CACHE = 'point-coffee-v10';
+const CACHE = 'point-coffee-v11';
 const CORE = ['./', 'index.html', 'manifest.webmanifest',
   'assets/logo-point-coffee.png',
+  'assets/fonts/fredoka-latin-500-normal.woff2',
+  'assets/fonts/fredoka-latin-600-normal.woff2',
+  'assets/fonts/fredoka-latin-700-normal.woff2',
+  'assets/fonts/plus-jakarta-sans-latin-500-normal.woff2',
+  'assets/fonts/plus-jakarta-sans-latin-600-normal.woff2',
+  'assets/fonts/plus-jakarta-sans-latin-700-normal.woff2',
+  'assets/fonts/plus-jakarta-sans-latin-800-normal.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'];
 
 self.addEventListener('install', (e) => {

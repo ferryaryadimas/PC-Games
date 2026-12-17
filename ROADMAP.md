@@ -17,8 +17,8 @@
 
 | Fase | Isi | Status |
 |---|---|---|
-| 0 | Bug P0 (eksploit & kehilangan data) | ⬜ Belum |
-| 1 | Bug P1 (konsistensi & keamanan) | ⬜ Belum |
+| 0 | Bug P0 (eksploit & kehilangan data) | ✅ Selesai (2026-12-17) — 64/64 tes LULUS |
+| 1 | Bug P1 (konsistensi & keamanan) | 🟡 Sebagian —1.2 self-host font selesai (ikut Fase 0) |
 | 2 | Bug P2 (a11y/perf/polish) | ⬜ Belum |
 | 3 | Kontrol keyboard + layout desktop | ⬜ Belum |
 | 4 | Toko & Upgrade (money sink) | ⬜ Belum |
@@ -33,7 +33,7 @@
 
 > Menyentuh data/keuangan pemain. Kerjakan dulu sebelum fitur apa pun.
 
-### 0.1 Eksploit difficulty & petunjuk di tengah shift
+### ✅ 0.1 Eksploit difficulty & petunjuk di tengah shift
 - **Masalah:** `serveDrink()` membaca `settings.difficulty` dan
   `settings.showHints` secara **live** (`index.html` L6364-6368). Pemain bisa
   Pause → Pengaturan → ganti **Pro** sesaat sebelum tekan Sajikan → dapat bonus
@@ -52,7 +52,7 @@
   - Test baru: register → mulai shift → ganti ke Pro via pause → sajikan →
     tips tidak memakai `diffCfg.bonus` Pro.
 
-### 0.2 Omzet shift hilang tanpa konfirmasi
+### ✅ 0.2 Omzet shift hilang tanpa konfirmasi
 - **Masalah:** `quitShiftToLobby()` (L5526) mengakhiri shift **tanpa
   `finishShift()`** — omzet yang terlihat di HUD lenyap sekali tap, tanpa
   peringatan.
@@ -62,7 +62,7 @@
 - **Kriteria selesai:** tap "Kembali ke Lobby" saat shift aktif selalu
   memunculkan konfirmasi; pilih "Selesaikan Shift" → omzet masuk & summary tampil.
 
-### 0.3 Tab ditutup di tengah shift = hilang total
+### ✅ 0.3 Tab ditutup di tengah shift = hilang total
 - **Masalah:** tidak ada handler `pagehide`/`beforeunload`; save settings
   debounce400ms — tab ditutup tepat setelah toggle → setting hilang; shift
   berjalan tidak pernah di-snapshots.
@@ -76,7 +76,7 @@
   - Toggle setting lalu tutup tab dalam <400ms → setting tetap tersimpan.
   - Test: mulai shift → tutup halaman → buka lagi → muncul opsi lanjutkan.
 
-### 0.4 Dua tab saling timpa (multi-tab clobber)
+### ✅ 0.4 Dua tab saling timpa (multi-tab clobber)
 - **Masalah:** nol listener event `storage`. Tab lama (Hari 3) bisa menimpa
   tab baru (Hari 5) — last-write-wins, progres mundur.
 - **Fix:**
@@ -106,7 +106,7 @@
 - **Kriteria selesai:** di host non-lokal, `window.PC_TEST_FINISH === undefined`;
   suite test tetap55/55 LULUS.
 
-### 1.2 Google Fonts dari internet (PWA offline + console error)
+### ✅ 1.2 Google Fonts dari internet (PWA offline + console error)
 - **Masalah:** font Fredoka & Plus Jakarta Sans dimuat dari
   `fonts.googleapis.com`. Offline → font sistem (tampilan berubah); jaringan
   terbatas → error console (penyebab gagalnya cek `LAMA15` saat audit).

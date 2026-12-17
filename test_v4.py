@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Suite uji Point Coffee v1.4 — cek lama (11) + fitur pelanggan 2D animasi."""
+"""Suite uji Point Coffee v1.5 — cek lama + pelanggan 2D animasi + Fase0 bug P0 (BARU27-31)."""
 import asyncio, os, re, threading, functools, http.server, sys
 from playwright.async_api import async_playwright
 
@@ -258,6 +258,17 @@ async def main():
         mood = (await page.inner_text('#customer-mood')).strip()
         check('BARU14 label mood tampil', len(mood) > 2, mood)
 
+        # ---------- FASE0 BARU27: difficulty & petunjuk dibekukan saat shift ----------
+        await page.evaluate("() => window.setDifficulty('pro')")
+        await page.evaluate("() => window.toggleSettingHints()")
+        dbg = await page.evaluate('() => window.PC_DEBUG()')
+        check('BARU27a difficulty dibekukan saat shift',
+              dbg.get('difficulty') == 'normal', str(dbg.get('difficulty')))
+        check('BARU27b petunjuk dibekukan saat shift',
+              dbg.get('hintsOn') is True, str(dbg.get('hintsOn')))
+        # kembalikan setting seperti semula agar tes berikutnya konsisten
+        await page.evaluate("() => { window.setDifficulty('normal'); window.toggleSettingHints(); }")
+
         # ---------- LAMA: sajikan pesanan → pendapatan ----------
         await serve_current_order(page)
         await page.wait_for_timeout(400)
@@ -269,6 +280,50 @@ async def main():
               f'{dlg_text!r} -> {dlg_after!r}')
         npx2 = await px_nonblank(page)
         check('BARU16 avatar pelanggan baru tergambar', npx2 > 400, f'px={npx2}')
+
+        # ---------- FASE0 BARU28: konfirmasi sebelum buang omzet shift ----------
+        await page.evaluate('() => { window.pauseShift(); window.quitShiftToLobby(); }')
+        await page.wait_for_selector('#modal-quit-confirm', state='visible', timeout=3000)
+        qamt = (await page.inner_text('#quit-confirm-amount')).strip()
+        check('BARU28a konfirmasi keluar shift menampilkan omzet',
+              qamt.startswith('Rp') and qamt != 'Rp0', qamt)
+        await page.click('#btn-quit-cancel')
+        await page.wait_for_selector('#modal-pause', state='visible', timeout=3000)
+        check('BARU28b batal → kembali ke pause, shift masih jalan', True)
+        await page.evaluate('() => window.resumeShift()')
+
+        # ---------- FASE0 BARU29: flush save saat tab ditutup (pagehide) ----------
+        flushed = await page.evaluate("""async () => {
+            window.toggleSettingHaptic();                  // jadwalkan save (debounce 400ms)
+            window.dispatchEvent(new Event('pagehide'));   // paksa flush sinkron
+            const keys = Object.keys(localStorage).filter(k => k.startsWith('pc_udata_'));
+            for (const k of keys) {
+                try {
+                    const d = JSON.parse(localStorage.getItem(k));
+                    if (d && d.settings && d.settings.haptic === false) return true;
+                } catch (e) {}
+            }
+            return false;
+        }""")
+        check('BARU29 pagehide flush tersimpan tanpa menunggu debounce', flushed)
+        # kembalikan haptic seperti semula
+        await page.evaluate("() => { window.toggleSettingHaptic(); window.dispatchEvent(new Event('pagehide')); }")
+
+        # ---------- FASE0 BARU30: snapshot shift + tawaran lanjutkan setelah reload ----------
+        rev_before = (await page.inner_text('#hud-revenue')).strip()
+        snap_ok = await page.evaluate("() => !!localStorage.getItem('pc_shift_snapshot')")
+        check('BARU30a snapshot shift tersimpan di localStorage', snap_ok)
+        await page.reload(wait_until='domcontentloaded')
+        await page.wait_for_selector('#title-logged-actions', state='visible', timeout=15000)
+        await page.click('button:has-text("LANJUTKAN BERMAIN")')
+        await page.wait_for_selector('#screen-lobby', state='visible')
+        await page.wait_for_selector('#modal-resume-shift', state='visible', timeout=5000)
+        check('BARU30b tawaran "Lanjutkan Shift" muncul setelah reload', True)
+        await page.click('#btn-resume-continue')
+        await page.wait_for_selector('#screen-game', state='visible', timeout=8000)
+        rev_after = (await page.inner_text('#hud-revenue')).strip()
+        check('BARU30c omzet dipulihkan saat resume',
+              rev_after == rev_before and rev_after != 'Rp0', f'{rev_before} -> {rev_after}')
 
         # ---------- LAMA: shift selesai → ringkasan ----------
         await page.evaluate('() => window.PC_TEST_FINISH && window.PC_TEST_FINISH()')
@@ -347,6 +402,23 @@ async def main():
         n_cards = await page.eval_on_selector_all('#recipes-list > div', 'els => els.length')
         check('BARU26 buku resep: item terkunci 🔒 Hari X tampil', n_lock >= 1 and n_cards == 55, f'lock={n_lock} cards={n_cards}')
         await page.evaluate("() => window.closeModal('modal-recipes')")
+
+        # ---------- FASE0 BARU31: sinkron multi-tab via event storage ----------
+        await page.evaluate("""() => {
+            const key = (window.PC_SESSION_KEY && window.PC_SESSION_KEY())
+                ? 'pc_udata_' + window.PC_SESSION_KEY()
+                : Object.keys(localStorage).find(k => k.startsWith('pc_udata_'));
+            const data = JSON.parse(localStorage.getItem(key));
+            data.profile.baristaName = 'Bro Dari Tab Lain';
+            data.updatedAt = Date.now() + 99999;
+            const newValue = JSON.stringify(data);
+            localStorage.setItem(key, newValue);
+            window.dispatchEvent(new StorageEvent('storage', { key, newValue, storageArea: localStorage }));
+        }""")
+        await page.wait_for_timeout(250)
+        sync_name = (await page.inner_text('#lobby-barista-name')).strip()
+        check('BARU31 event storage dari tab lain diterapkan',
+              sync_name == 'Bro Dari Tab Lain', sync_name)
 
         # ---------- BARU: dukungan semua ukuran layar HP ----------
         # termasuk simulasi notch/dynamic island (safe-top47px) & home indicator (34px)
