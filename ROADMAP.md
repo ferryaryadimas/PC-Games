@@ -2,12 +2,12 @@
 
 > Rencana perbaikan & fitur agar game naik kelas jadi **professional**.
 > Disusun dari hasil audit kode (2026-12-17) terhadap `index.html` (6.851 baris),
-> `sw.js`, `manifest.webmanifest`, dan suite test `test_v4.py` (55 cek).
+> `sw.js`, `manifest.webmanifest`, dan suite test `test_v4.py` (71 cek pada build v1.4.7).
 
 **Cara pakai dokumen ini:**
 - Kerjakan per fase, urut P0 → P1 → P2 → fitur.
 - Tiap item punya **Kriteria selesai** — kalau ada test, tambahkan cek baru ke
-  `test_v4.py` dengan penamaan lanjutan (BARU27, BARU28, …).
+  `test_v4.py` dengan penamaan lanjutan (BARU32, BARU33, …).
 - Setelah tiap rilis: ikuti **Checklist Rilis4 langkah** (lihat bawah) —
   stempel versi wajib naik bersamaan di4 file.
 
@@ -17,8 +17,8 @@
 
 | Fase | Isi | Status |
 |---|---|---|
-| 0 | Bug P0 (eksploit & kehilangan data) | ✅ Selesai (2026-12-17) — 64/64 tes LULUS |
-| 1 | Bug P1 (konsistensi & keamanan) | 🟡 Sebagian —1.2 self-host font selesai (ikut Fase 0) |
+| 0 | Bug P0 (eksploit & kehilangan data) | ✅ Selesai (build 2026-12-17-1) — 64/64 saat rilis; suite gabungan kini 71/71 LULUS |
+| 1 | Bug P1 (konsistensi & keamanan) | ✅ Selesai (build 2026-12-17-2) — 71/71 tes LULUS |
 | 2 | Bug P2 (a11y/perf/polish) | ⬜ Belum |
 | 3 | Kontrol keyboard + layout desktop | ⬜ Belum |
 | 4 | Toko & Upgrade (money sink) | ⬜ Belum |
@@ -93,73 +93,51 @@
 
 ## FASE 1 — 🐛 Bug P1: konsistensi & keamanan
 
-### 1.1 Test hook terbuka di produksi (curang via console)
-- **Masalah:** `PC_TEST_REFRESH`, `PC_TEST_FINISH`, `PC_DEBUG` global
-  (L2401-2403) — pemain bisa isi ulang kesabaran / akhiri shift dari console.
-- **Fix:** bungkus dengan gate:
-  ```js
-  const DEBUG = ['localhost', '127.0.0.1'].includes(location.hostname)
-             || new URLSearchParams(location.search).has('pcdebug');
-  if (DEBUG) { /* daftarkan PC_TEST_* & PC_DEBUG */ }
-  ```
-  `test_v4.py` memang buka via `127.0.0.1` → test tetap jalan.
-- **Kriteria selesai:** di host non-lokal, `window.PC_TEST_FINISH === undefined`;
-  suite test tetap55/55 LULUS.
+### ✅ 1.1 Test hook terbuka di produksi (curang via console)
+- **Masalah:** `PC_TEST_REFRESH`, `PC_TEST_FINISH`, `PC_DEBUG`, dan
+  `PC_SESSION_KEY` terekspos global sehingga bisa dipakai dari console.
+- **Fix:** pendaftaran hook hanya berjalan di `localhost`/`127.0.0.1` atau
+  saat URL opt-in memuat `?pcdebug`.
+- **Hasil:** host uji `pc-games.test` memastikan semua hook `undefined`,
+  `?pcdebug` memastikan hook opt-in tetap tersedia, dan suite lokal tetap jalan.
 
 ### ✅ 1.2 Google Fonts dari internet (PWA offline + console error)
-- **Masalah:** font Fredoka & Plus Jakarta Sans dimuat dari
-  `fonts.googleapis.com`. Offline → font sistem (tampilan berubah); jaringan
-  terbatas → error console (penyebab gagalnya cek `LAMA15` saat audit).
-- **Fix:** unduh CSS + file `.woff2` (subset latin) → simpan `assets/fonts/`,
-  ganti `<link>` jadi `@font-face` lokal. Daftarkan folder font di `CORE`
-  `sw.js`.
-- **Kriteria selesai:** game dibuka tanpa internet → font identik dengan
-  online; nol request keluar selain resource lokal.
+- **Fix:** Fredoka + Plus Jakarta Sans di-host di `assets/fonts/` dan masuk
+  daftar `CORE` service worker; game tak lagi meminta Google Fonts.
+- **Hasil:** selesai bersama Fase 0 (build `2026-12-17-1`).
 
-### 1.3 Logo 883KB memperlambat layar judul
-- **Masalah:** `assets/logo-point-coffee.png` =883.394 byte.
-- **Fix:** optimasi (oxipng/pngquant atau ekspor WebP ~60-80KB) — jaga
-  kualitas visual, pertahankan nama file bila tidak ingin ubah referensi.
-- **Kriteria selesai:** logo <100KB, tes `LAMA02` tetap PASS (naturalWidth > 0).
+### ✅ 1.3 Logo 883KB memperlambat layar judul
+- **Fix:** PNG tetap 1024×1024 dan transparan, dikuantisasi 96 warna;
+  ukuran turun dari 883.804 menjadi **81.458 byte** (hemat ±91%), nama file
+  dan seluruh referensi tetap sama.
+- **Kriteria selesai:** logo <100KB dan `LAMA02` naturalWidth > 0 — PASS.
 
-### 1.4 Ikon pause kembar di modal jeda
-- **Masalah:** L1666 — `<span data-icon="pause"><span data-icon="pause">⏸</span>`
-  (tag bersarang dobel + karakter variation selector nyasar).
-- **Fix:** bersihkan jadi satu `<span data-icon="pause">`.
-- **Kriteria selesai:** modal "Shift Dijeda" menampilkan ikon pause tunggal.
+### ✅ 1.4 Ikon pause kembar di modal jeda
+- **Fix:** fallback emoji pause dibersihkan menjadi satu `<span data-icon="pause">`
+  tanpa elemen bersarang atau variation selector tersisa.
+- **Hasil:** BARU33 memeriksa markup tunggal.
 
-### 1.5 Toggle haptic percuma di iPhone
-- **Masalah:** `navigator.vibrate` tidak ada di iOS Safari — toggle tetap
-  menampilkan ON tanpa efek.
-- **Fix:** deteksi `typeof navigator.vibrate === 'function'`; kalau tidak
-  ada → sembunyikan baris haptic **atau** tampilkan catatan "(tidak didukung
-  di perangkat ini)" dan paksa state OFF.
-- **Kriteria selesai:** di perangkat tanpa vibrate, UI tidak menjanjikan
-  haptic yang tidak bisa jalan.
+### ✅ 1.5 Toggle haptic percuma di iPhone
+- **Fix:** jika `typeof navigator.vibrate !== 'function'`, tombol haptic
+  dinonaktifkan, tampilan switch OFF, dan catatan “Tidak didukung di perangkat
+  ini” menggantikan janji getar. Preferensi tersimpan tidak dipaksa berubah.
+- **Hasil:** BARU38 mensimulasikan perangkat tanpa API haptic.
 
-### 1.6 Target harian membentur tembok (balancing)
-- **Masalah:** `getDailyTarget()` = `75.000 + (day-1)×35.000` (L5588) tumbuh
-  linear tanpa batas: Hari 10 = Rp385rb dalam shift90 detik → bintang 3 hampir
-  mustahil → lencana `perfect_shift` terkunci permanen.
-- **Fix:** kurva melandai + cap, mis.:
-  ```js
-  function getDailyTarget(day) {
-    return Math.min(75000 + (day - 1) * 20000, 450000);
-  }
-  ```
-  (angka final disesuaikan lewat playtest — target: bintang3 realistis di hari
-  ke-10+, tapi tetap menantang.)
-- **Kriteria selesai:** playtest Hari 1/5/10 → bintang3 tercapai dengan
-  performa baik; dokumentasikan angka final di README.
+### ✅ 1.6 Target harian membentur tembok (balancing)
+- **Fix:** kurva menjadi
+  `Math.min(75000 + (day - 1) * 20000, 450000)`; target mencapai batas
+  Rp450.000 mulai Hari 20.
+- **Hasil:** BARU34 memastikan kurva dan cap terpasang. Angka ini menjadi
+  baseline balancing untuk playtest lanjutan.
 
-### 1.7 Fallback password hampir polos
-- **Masalah:** `hashPassword()` jatuh ke `'local:' + pw` (L4525) saat
-  `crypto.subtle` tidak ada (buka via `http://` non-loopback) → sandi
-  tersimpan hampir polos.
-- **Fix:** kalau WebCrypto tidak tersedia & bukan localhost → tolak
-  register/login dengan pesan jelas (*"Buka lewat https untuk mendaftar"*).
-- **Kriteria selesai:** tidak ada jalur penyimpanan sandi yang memuat teks
-  polos di localStorage.
+### ✅ 1.7 Fallback password hampir polos
+- **Fix:** pendaftaran akun lokal dibatalkan jika `hashPassword()` menghasilkan
+  prefix fallback `local:`; pesan meminta HTTPS/localhost. Jalur hash SHA-256
+  `pc:v1:` dan login akun yang sudah ada tidak diubah.
+- **Hasil:** BARU37 menjalankan register pada host HTTP non-lokal, memastikan
+  akun maupun sandi tidak ditulis ke localStorage.
+
+**Status Fase 1:** seluruh 1.1–1.7 selesai; suite gabungan **71/71 LULUS**.
 
 ---
 
@@ -302,7 +280,7 @@
 
 | # | Item | Detail |
 |---|---|---|
-| 8.1 | **CI GitHub Actions** | Workflow: `pip install playwright` → install Chromium → `python test_v4.py` → gagal kalau ≠55/55. (Test sudah portable sejak commit `5c0125a`.) |
+| 8.1 | **CI GitHub Actions** | Workflow: `pip install playwright` → install Chromium → `python test_v4.py` → gagal bila ada cek yang tidak lulus (saat ini 71 cek). (Test sudah portable sejak commit `5c0125a`.) |
 | 8.2 | i18n EN/ID | Kamus teks UI (strings.js terpisah), deteksi `navigator.language`, toggle di Pengaturan |
 | 8.3 | Aksesibilitas lanjutan | `prefers-reduced-motion` matikan grain/animasi; ukuran teks besar; mode buta warna (bedakan status lewat ikon, bukan warna saja) |
 | 8.4 | Error boundary | `window.onerror` → toast + tulis log lokal; opsional kirim ke endpoint ringan |
@@ -319,11 +297,11 @@
 Setiap kali mengubah game, **bersamaan di4 file**:
 
 1. Naikkan stempel `<meta name="app-version">` di `index.html` → `YYYY-MM-DD-N`
-2. Naikkan `CACHE` di `sw.js` (`point-coffee-v11`, dst.)
+2. Naikkan `CACHE` di `sw.js` (`point-coffee-v12`, dst.)
 3. Naikkan `"version"` di `manifest.webmanifest`
 4. Tambah baris di tabel **Riwayat Versi** `README.md`
 
-Lalu: `python3 test_v4.py` harus **55/55 LULUS** (atau lebih, kalau test
+Lalu: `python3 test_v4.py` harus **71/71 LULUS** (atau lebih, bila cek baru
 ditambah) sebelum push.
 
 ---

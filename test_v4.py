@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Suite uji Point Coffee v1.5 — cek lama + pelanggan 2D animasi + Fase0 bug P0 (BARU27-31)."""
+"""Suite uji Point Coffee v1.4.7 — alur lama + pelanggan 2D + regresi Fase0/Fase1 (BARU27-38)."""
 import asyncio, os, re, threading, functools, http.server, sys
 from playwright.async_api import async_playwright
 
@@ -91,6 +91,8 @@ async def main():
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
 
     js_errors = []
+    with open(os.path.join(ROOT, 'index.html'), encoding='utf-8') as f:
+        html_source = f.read()
     async with async_playwright() as p:
         # CHROME_PATH (opsional): pakai binary Chromium lokal, mis. lingkungan CI
         # tanpa akses ke CDN Playwright. Tanpa env ini → browser bawaan Playwright.
@@ -104,6 +106,7 @@ async def main():
                 const orig = window.requestAnimationFrame.bind(window);
                 const t0 = performance.now();
                 window.requestAnimationFrame = cb => orig(ts => cb(t0 + (ts - t0) * 10));
+                try { Object.defineProperty(navigator, 'vibrate', { configurable: true, value: undefined }); } catch (e) {}
             })();
         """)
         page = await ctx.new_page()
@@ -122,6 +125,72 @@ async def main():
         await page.wait_for_function(
             "document.getElementById('title-cloud-label').textContent.includes('Lokal')", timeout=8000)
         check('LAMA03 mode lokal aktif (tanpa Firebase)', True)
+
+        logo_bytes = os.path.getsize(os.path.join(ROOT, 'assets', 'logo-point-coffee.png'))
+        check('BARU32 logo terkompresi di bawah 100KB', logo_bytes < 100_000, f'{logo_bytes} bytes')
+        pause_markup = re.search(r'<div id="modal-pause"[\s\S]*?</h2>', html_source)
+        pause_icon_count = len(re.findall(r'data-icon="pause"', pause_markup.group(0))) if pause_markup else 0
+        check('BARU33 markup modal pause hanya punya satu ikon', pause_icon_count == 1, f'jumlah={pause_icon_count}')
+        target_curve = re.search(
+            r'function getDailyTarget\(day = profile\.day\)\s*\{\s*return Math\.min\(75000 \+ \(day - 1\) \* 20000, 450000\);\s*\}',
+            html_source)
+        check('BARU34 kurva target harian memiliki batas Rp450.000', bool(target_curve))
+
+        # Regression check di host non-lokal: hook harus tertutup; ?pcdebug opt-in tetap jalan.
+        fake_host_page = await ctx.new_page()
+        async def fake_host_route(route):
+            if route.request.is_navigation_request():
+                await route.fulfill(status=200, content_type='text/html; charset=utf-8', body=html_source)
+            else:
+                await route.abort()
+        await fake_host_page.route('http://pc-games.test/**', fake_host_route)
+        await fake_host_page.goto('http://pc-games.test/', wait_until='domcontentloaded')
+        await fake_host_page.wait_for_selector('#screen-title', state='visible', timeout=15000)
+        await fake_host_page.wait_for_function(
+            "document.getElementById('title-cloud-label').textContent.includes('Lokal')", timeout=8000)
+        hook_types = await fake_host_page.evaluate("""() => Object.fromEntries(
+            ['PC_TEST_REFRESH', 'PC_TEST_FINISH', 'PC_DEBUG', 'PC_SESSION_KEY']
+                .map(name => [name, typeof window[name]])
+        )""")
+        check('BARU35 hook test/debug tidak terekspos di host publik',
+              all(kind == 'undefined' for kind in hook_types.values()), str(hook_types))
+
+        await fake_host_page.goto('http://pc-games.test/?pcdebug', wait_until='domcontentloaded')
+        await fake_host_page.wait_for_function("typeof window.PC_TEST_FINISH === 'function'", timeout=10000)
+        debug_hook_type = await fake_host_page.evaluate("typeof window.PC_TEST_FINISH")
+        check('BARU36 opt-in ?pcdebug mengaktifkan hook lokal', debug_hook_type == 'function', debug_hook_type)
+
+        # Host HTTP non-lokal tidak punya WebCrypto: jangan simpan hash fallback local:...
+        await fake_host_page.goto('http://pc-games.test/', wait_until='domcontentloaded')
+        await fake_host_page.wait_for_selector('#screen-title', state='visible', timeout=15000)
+        crypto_state = await fake_host_page.evaluate(
+            "() => ({ secure: isSecureContext, subtle: typeof crypto.subtle })")
+        await fake_host_page.click('#title-auth-actions button:has-text("Daftar Baru")')
+        await fake_host_page.wait_for_selector('#form-register', state='visible')
+        fake_email = f"guard{int(__import__('time').time() * 1000)}@mail.test"
+        await fake_host_page.fill('#reg-name', 'Barista Aman')
+        await fake_host_page.fill('#reg-email', fake_email)
+        await fake_host_page.fill('#reg-password', 'dilarang123')
+        await fake_host_page.fill('#reg-password-confirm', 'dilarang123')
+        await fake_host_page.click('#btn-submit-register')
+        await fake_host_page.wait_for_function("""() => {
+            const box = document.getElementById('auth-error-box');
+            return box && !box.classList.contains('hidden') && /https|koneksi aman/i.test(box.textContent);
+        }""", timeout=10000)
+        password_guard = await fake_host_page.evaluate("""() => ({
+            message: document.getElementById('auth-error-box').textContent,
+            stillOnRegister: !document.getElementById('form-register').classList.contains('hidden'),
+            lobbyShown: !document.getElementById('screen-lobby').classList.contains('hidden'),
+            passwordStored: Object.keys(localStorage).some(k => k.startsWith('pc_pass_'))
+                || Object.values(localStorage).some(v => String(v).includes('dilarang123'))
+        })""")
+        check('BARU37 register ditolak tanpa WebCrypto dan tidak menyimpan sandi',
+              not crypto_state['secure'] and crypto_state['subtle'] == 'undefined'
+              and 'https' in password_guard['message'].lower()
+              and password_guard['stillOnRegister'] and not password_guard['lobbyShown']
+              and not password_guard['passwordStored'],
+              f'crypto={crypto_state} state={password_guard}')
+        await fake_host_page.close()
 
         mani = await page.eval_on_selector_all('link[rel="manifest"]', 'els => els.length')
         icon = await page.eval_on_selector_all('link[rel="apple-touch-icon"]', 'els => els.length')
@@ -294,20 +363,20 @@ async def main():
 
         # ---------- FASE0 BARU29: flush save saat tab ditutup (pagehide) ----------
         flushed = await page.evaluate("""async () => {
-            window.toggleSettingHaptic();                  // jadwalkan save (debounce 400ms)
+            window.toggleSettingSfx();                      // jadwalkan save (debounce 400ms)
             window.dispatchEvent(new Event('pagehide'));   // paksa flush sinkron
             const keys = Object.keys(localStorage).filter(k => k.startsWith('pc_udata_'));
             for (const k of keys) {
                 try {
                     const d = JSON.parse(localStorage.getItem(k));
-                    if (d && d.settings && d.settings.haptic === false) return true;
+                    if (d && d.settings && d.settings.sfx === false) return true;
                 } catch (e) {}
             }
             return false;
         }""")
         check('BARU29 pagehide flush tersimpan tanpa menunggu debounce', flushed)
-        # kembalikan haptic seperti semula
-        await page.evaluate("() => { window.toggleSettingHaptic(); window.dispatchEvent(new Event('pagehide')); }")
+        # kembalikan SFX seperti semula
+        await page.evaluate("() => { window.toggleSettingSfx(); window.dispatchEvent(new Event('pagehide')); }")
 
         # ---------- FASE0 BARU30: snapshot shift + tawaran lanjutkan setelah reload ----------
         rev_before = (await page.inner_text('#hud-revenue')).strip()
@@ -346,6 +415,15 @@ async def main():
         # ---------- LAMA: SFX mati → reload masih mati ----------
         await page.click('button[title^="Pengaturan"]:visible')
         await page.wait_for_selector('#modal-settings', state='visible')
+        haptic_state = await page.evaluate("""() => ({
+            disabled: document.getElementById('toggle-haptic').disabled,
+            on: document.getElementById('toggle-haptic').classList.contains('on'),
+            note: document.getElementById('haptic-support-note').textContent,
+            api: typeof navigator.vibrate
+        })""")
+        check('BARU38 haptic tanpa API dimatikan + menampilkan catatan',
+              haptic_state['api'] == 'undefined' and haptic_state['disabled'] and not haptic_state['on']
+              and 'tidak didukung' in haptic_state['note'].lower(), str(haptic_state))
         cls_on = await page.get_attribute('#toggle-sfx', 'class')
         check('LAMA11a switch SFX awal ON', 'on' in (cls_on or '').split(), cls_on)
         await page.click('#toggle-sfx')

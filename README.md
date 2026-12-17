@@ -1,4 +1,4 @@
-# ☕ Point Coffee — Barista Simulator (v1.4.6 · build `2026-12-17-1`)
+# ☕ Point Coffee — Barista Simulator (v1.4.7 · build `2026-12-17-2`)
 
 Game simulasi barista Point Coffee (kedai kopi Indomaret). Berbasis **web**, jadi bisa
 dimainkan dari **HP Android maupun iPhone** lewat browser — satu link untuk semua orang.
@@ -37,8 +37,9 @@ dari **⚙️ Pengaturan → Pembaruan Aplikasi** (membandingkan stempel di HP v
 | `2026-12-09-10` | Rapihan topbar layar awal — status cloud tidak lagi pecah baris saat lonceng update tampil |
 | `2026-12-09-11` | **Rombak total layar permainan** — HUD arkade (kapsul timer/koin), pesanan jadi nota kafe bergerigi miring, mesin espresso logam berbaut, nampan barista, rak bahan kayu + slot timbul, tombol aksi3D |
 | `2026-12-17-1` | **Fase 0 (bug P0)** — difficulty & petunjuk **dibekukan saat shift** (anti eksploit bonus), konfirmasi sebelum buang omzet, **snapshot shift + "Lanjutkan Shift?"** saat tab ditutup, sinkron **multi-tab** (event `storage` + guard waktu simpan), font **self-hosted** (offline konsisten) +9 tes baru (BARU27–31) |
+| `2026-12-17-2` | **Fase 1 (bug P1)** — hook debug dikunci ke localhost/`?pcdebug`, logo 883KB → **81KB** (alpha tetap), ikon pause tunggal, haptic dinonaktifkan bila API absen, target harian capped Rp450.000, register lokal menolak hash fallback WebCrypto +7 cek baru (BARU32–38; **71/71**) |
 
-Cache service worker ikut naik tiap rilis: `point-coffee-v1` … `point-coffee-v11`.
+Cache service worker ikut naik tiap rilis: `point-coffee-v1` … `point-coffee-v12`.
 
 ---
 
@@ -48,9 +49,9 @@ Cache service worker ikut naik tiap rilis: `point-coffee-v1` … `point-coffee-v
 pointcoffee-web/
 ├── index.html          ← seluruh game (HTML + CSS + JS dalam1 file, Tailwind sudah compile)
 ├── manifest.webmanifest← identitas aplikasi PWA (+ field "version" = stempel rilis)
-├── sw.js               ← service worker: offline + deteksi versi baru (CACHE point-coffee-v10)
+├── sw.js               ← service worker: offline + deteksi versi baru (CACHE point-coffee-v12)
 ├── vercel.json         ← konfigurasi deploy Vercel
-├── test_v4.py          ← suite uji otomatis (64 cek) — opsional, butuh Python + Playwright
+├── test_v4.py          ← suite uji otomatis (71 cek) — opsional, butuh Python + Playwright
 ├── README.md           ← dokumen ini (ikuti stempel versi di header)
 ├── icons/              ← ikon aplikasi hasil dari logo (180/192/512 px + maskable)
 └── assets/
@@ -74,17 +75,18 @@ python3 -m http.server 8080
 Sementara Firebase belum diatur, game jalan dalam **Mode Lokal**: daftar/login pakai
 email + password (disimpan ter-hash di HP itu saja), dan semua progres tetap jalan.
 
-### Jalankan suite test (64 cek)
+### Jalankan suite test (71 cek)
 
 ```bash
 pip install playwright && python3 -m playwright install chromium-headless-shell
 python3 test_v4.py
-# diharapkan: === HASIL:64/64 LULUS ===
+# diharapkan: === HASIL: 71/71 LULUS ===
 ```
 
 Cakupan: alur game/hari/auth, katalog55 menu, animasi2D, tampilan3 ukuran layar HP
-(iPhone8-SE, iPhone13+notch, Pro Max), progresi unlock, lencana, nol error JS, + Fase0
-(freeze setting saat shift, konfirmasi quit, snapshot resume, flush pagehide, sync multi-tab).
+(iPhone8-SE, iPhone13+notch, Pro Max), progresi unlock, lencana, nol error JS, Fase0
+(freeze setting, konfirmasi quit, snapshot/flush, sync multi-tab) + Fase1 (gate hook, logo,
+haptic fallback, kurva target, dan WebCrypto guard).
 
 ---
 

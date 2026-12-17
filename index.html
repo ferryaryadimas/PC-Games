@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="app-version" content="2026-12-17-1">
+    <meta name="app-version" content="2026-12-17-2">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#006241">
@@ -1397,9 +1397,9 @@
                     <div class="flex items-center justify-between pt-1 border-t border-[#e8dfd1]">
                         <div>
                             <div class="text-xs font-extrabold text-[#2c1a12]">Getaran (Haptic)</div>
-                            <div class="text-[10px] text-[#7c695b]">Getar ringan saat meracik di HP</div>
+                            <div id="haptic-support-note" class="text-[10px] text-[#7c695b]">Getar ringan saat meracik di HP</div>
                         </div>
-                        <button type="button" id="toggle-haptic" onclick="toggleSettingHaptic()" class="switch-track on" aria-label="Toggle Haptic">
+                        <button type="button" id="toggle-haptic" onclick="toggleSettingHaptic()" class="switch-track on" aria-label="Toggle Haptic" aria-describedby="haptic-support-note">
                             <span class="switch-thumb"></span>
                         </button>
                     </div>
@@ -1670,7 +1670,7 @@
 
     <div id="modal-pause" class="hidden absolute inset-0 z-50 bg-black/65 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-xs p-5 text-center shadow-2xl animate-pop-in space-y-3">
-            <div class="text-3xl"><span data-icon="pause"><span data-icon="pause">⏸</span>️</span></div>
+            <div class="text-3xl"><span data-icon="pause">⏸</span></div>
             <h2 class="font-display text-xl font-bold text-[#2c1a12]">Shift Dijeda</h2>
             <p class="text-xs text-[#7c695b]">Pelanggan sabar menunggu sampai kamu kembali ke meja bar.</p>
 
@@ -2442,15 +2442,19 @@
         const l = document.getElementById('lobby-catsub');
         if (l) l.textContent = `Semua ${n} menu resmi Point Coffee`;
     });
-    window.PC_TEST_REFRESH = () => { shift.patience = 100; shift.timeLeft = 120; };  // kesabaran penuh + sisa shift aman
-    window.PC_TEST_FINISH = () => { if (shift.active) finishShift(); };  // akhiri shift untuk test
-    window.PC_DEBUG = () => ({
-        order: shift.currentOrder ? { name: shift.currentOrder.name, processes: shift.currentOrder.processes || [], shots: shift.currentOrder.shots, ingredients: shift.currentOrder.ingredients, temp: shift.currentOrder.temp } : null,
-        cup: shift.cup ? { temp: shift.cup.temp, shots: shift.cup.shots, ingredients: shift.cup.ingredients, processes: shift.cup.processes } : null,
-        machine: shift.machine, revenue: shift.revenue, active: shift.active, paused: shift.paused, fail: shift.lastFailReason, patience: Math.round(shift.patience), serving: shift.serving,
-        difficulty: shift.difficulty, hintsOn: shift.hintsOn
-    });
-    window.PC_SESSION_KEY = () => (currentSession && currentSession.key) || null;
+    const DEBUG_HOOKS_ENABLED = ['localhost', '127.0.0.1'].includes(location.hostname)
+        || new URLSearchParams(location.search).has('pcdebug');
+    if (DEBUG_HOOKS_ENABLED) {
+        window.PC_TEST_REFRESH = () => { shift.patience = 100; shift.timeLeft = 120; };  // kesabaran penuh + sisa shift aman
+        window.PC_TEST_FINISH = () => { if (shift.active) finishShift(); };  // akhiri shift untuk test
+        window.PC_DEBUG = () => ({
+            order: shift.currentOrder ? { name: shift.currentOrder.name, processes: shift.currentOrder.processes || [], shots: shift.currentOrder.shots, ingredients: shift.currentOrder.ingredients, temp: shift.currentOrder.temp } : null,
+            cup: shift.cup ? { temp: shift.cup.temp, shots: shift.cup.shots, ingredients: shift.cup.ingredients, processes: shift.cup.processes } : null,
+            machine: shift.machine, revenue: shift.revenue, active: shift.active, paused: shift.paused, fail: shift.lastFailReason, patience: Math.round(shift.patience), serving: shift.serving,
+            difficulty: shift.difficulty, hintsOn: shift.hintsOn
+        });
+        window.PC_SESSION_KEY = () => (currentSession && currentSession.key) || null;
+    }
 
     /* ===== Set ikon SVG custom — identitas visual (pengganti emoji) ===== */
     const SVG_ICONS = {
@@ -5125,6 +5129,10 @@
                     return;
                 }
                 const passHash = await hashPassword(pass);
+                if (passHash.startsWith('local:')) {
+                    showAuthError('Pendaftaran akun lokal memerlukan koneksi aman (HTTPS atau localhost) agar kata sandi dapat di-hash.');
+                    return;
+                }
                 let newProfile = createDefaultProfile(name);
                 // gabungkan progres tamu (kalau ada)
                 guestMerged = true;
@@ -5603,7 +5611,20 @@
     function renderSettingsUI() {
         setSwitchUI('toggle-sfx', settings.sfx);
         setSwitchUI('toggle-bgm', settings.bgm);
-        setSwitchUI('toggle-haptic', settings.haptic);
+        const hapticSupported = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+        const hapticToggle = document.getElementById('toggle-haptic');
+        if (hapticToggle) {
+            hapticToggle.disabled = !hapticSupported;
+            hapticToggle.setAttribute('aria-label', hapticSupported
+                ? 'Toggle Haptic' : 'Getaran tidak didukung di perangkat ini');
+            hapticToggle.style.opacity = hapticSupported ? '' : '0.55';
+            hapticToggle.style.cursor = hapticSupported ? '' : 'not-allowed';
+        }
+        const hapticNote = document.getElementById('haptic-support-note');
+        if (hapticNote) hapticNote.textContent = hapticSupported
+            ? 'Getar ringan saat meracik di HP'
+            : 'Tidak didukung di perangkat ini';
+        setSwitchUI('toggle-haptic', hapticSupported && settings.haptic);
         setSwitchUI('toggle-hints', settings.showHints);
         setSwitchUI('toggle-tutorial', settings.tutorialEnabled);
 
@@ -5659,6 +5680,7 @@
     };
 
     window.toggleSettingHaptic = function () {
+        if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
         settings.haptic = !settings.haptic;
         renderSettingsUI();
         playSound('tap');
@@ -5768,7 +5790,7 @@
     }
 
     function getDailyTarget(day = profile.day) {
-        return 75000 + (day - 1) * 35000;
+        return Math.min(75000 + (day - 1) * 20000, 450000);
     }
 
     function pickFeaturedDrinkForDay(day = profile.day) {
