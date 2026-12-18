@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="app-version" content="2026-12-09-11">
+    <meta name="app-version" content="2026-12-17-2">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#006241">
@@ -13,10 +13,17 @@
     <link rel="icon" type="image/png" href="icons/icon-192.png">
     <title>Point Coffee Barista Simulator</title>
 
-    <!-- Google Fonts: Fredoka (nuansa game ramah) & Plus Jakarta Sans (tajam di layar HP) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Google Fonts: Fredoka (nuansa game ramah) & Plus Jakarta Sans (tajam di layar HP)
+         DI-HOST LOKAL (assets/fonts/) — offline konsisten, tanpa request keluar, lisensi OFL -->
+    <style>
+        @font-face { font-family: 'Fredoka'; font-style: normal; font-weight: 500; font-display: swap; src: url('assets/fonts/fredoka-latin-500-normal.woff2') format('woff2'); }
+        @font-face { font-family: 'Fredoka'; font-style: normal; font-weight: 600; font-display: swap; src: url('assets/fonts/fredoka-latin-600-normal.woff2') format('woff2'); }
+        @font-face { font-family: 'Fredoka'; font-style: normal; font-weight: 700; font-display: swap; src: url('assets/fonts/fredoka-latin-700-normal.woff2') format('woff2'); }
+        @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url('assets/fonts/plus-jakarta-sans-latin-500-normal.woff2') format('woff2'); }
+        @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url('assets/fonts/plus-jakarta-sans-latin-600-normal.woff2') format('woff2'); }
+        @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url('assets/fonts/plus-jakarta-sans-latin-700-normal.woff2') format('woff2'); }
+        @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 800; font-display: swap; src: url('assets/fonts/plus-jakarta-sans-latin-800-normal.woff2') format('woff2'); }
+    </style>
 
     <!-- Tailwind CSS versi STATIS (di-compile dari kelas yang dipakai, tanpa CDN) -->
     <style id="tailwind-style">
@@ -1390,9 +1397,9 @@
                     <div class="flex items-center justify-between pt-1 border-t border-[#e8dfd1]">
                         <div>
                             <div class="text-xs font-extrabold text-[#2c1a12]">Getaran (Haptic)</div>
-                            <div class="text-[10px] text-[#7c695b]">Getar ringan saat meracik di HP</div>
+                            <div id="haptic-support-note" class="text-[10px] text-[#7c695b]">Getar ringan saat meracik di HP</div>
                         </div>
-                        <button type="button" id="toggle-haptic" onclick="toggleSettingHaptic()" class="switch-track on" aria-label="Toggle Haptic">
+                        <button type="button" id="toggle-haptic" onclick="toggleSettingHaptic()" class="switch-track on" aria-label="Toggle Haptic" aria-describedby="haptic-support-note">
                             <span class="switch-thumb"></span>
                         </button>
                     </div>
@@ -1663,7 +1670,7 @@
 
     <div id="modal-pause" class="hidden absolute inset-0 z-50 bg-black/65 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-xs p-5 text-center shadow-2xl animate-pop-in space-y-3">
-            <div class="text-3xl"><span data-icon="pause"><span data-icon="pause">⏸</span>️</span></div>
+            <div class="text-3xl"><span data-icon="pause">⏸</span></div>
             <h2 class="font-display text-xl font-bold text-[#2c1a12]">Shift Dijeda</h2>
             <p class="text-xs text-[#7c695b]">Pelanggan sabar menunggu sampai kamu kembali ke meja bar.</p>
 
@@ -1676,6 +1683,43 @@
                 </button>
                 <button type="button" onclick="quitShiftToLobby()" class="game-btn w-full py-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold text-xs">
                     <span data-icon="home">🏠</span> Kembali ke Lobby
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: KONFIRMASI KELUAR DARI SHIFT (omzet belum disimpan) — Fase 0 -->
+    <div id="modal-quit-confirm" class="hidden absolute inset-0 z-[56] bg-black/65 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-xs p-5 text-center shadow-2xl animate-pop-in space-y-3">
+            <div class="text-3xl"><span data-icon="home">🏠</span></div>
+            <h2 class="font-display text-xl font-bold text-[#2c1a12]">Kembali ke Lobby?</h2>
+            <p class="text-xs text-[#7c695b] leading-relaxed">Omzet <span id="quit-confirm-amount" class="font-extrabold text-[#006241]">Rp0</span> dari shift ini belum disimpan.</p>
+            <div class="space-y-2 pt-1">
+                <button type="button" id="btn-quit-finish" onclick="quitConfirmFinish()" class="game-btn btn-green w-full py-3 rounded-2xl text-white font-display font-bold text-sm">
+                    💰 Selesaikan Shift &amp; Simpan
+                </button>
+                <button type="button" id="btn-quit-cancel" onclick="quitConfirmCancel()" class="game-btn w-full py-2.5 rounded-xl bg-[#f5efe4] border border-[#e2d6c3] text-[#2c1a12] font-bold text-xs">
+                    ◀ Kembali ke Shift
+                </button>
+                <button type="button" id="btn-quit-discard" onclick="quitConfirmDiscard()" class="w-full py-1.5 text-[11px] font-bold text-red-600 hover:text-red-700">
+                    Buang omzet &amp; keluar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: LANJUTKAN SHIFT YANG TERPUTUS — Fase 0 -->
+    <div id="modal-resume-shift" class="hidden absolute inset-0 z-[56] bg-black/65 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-xs p-5 text-center shadow-2xl animate-pop-in space-y-3">
+            <div class="text-3xl"><span data-icon="cup">☕</span></div>
+            <h2 class="font-display text-xl font-bold text-[#2c1a12]">Shift Terputus!</h2>
+            <p class="text-xs text-[#7c695b] leading-relaxed">Shift Hari <span id="resume-day" class="font-extrabold">1</span> belum selesai — sisa <span id="resume-time" class="font-extrabold">1:30</span>, omzet <span id="resume-amount" class="font-extrabold text-[#006241]">Rp0</span> sudah diamankan.</p>
+            <div class="space-y-2 pt-1">
+                <button type="button" id="btn-resume-continue" onclick="resumeShiftConfirmed()" class="game-btn btn-green w-full py-3 rounded-2xl text-white font-display font-bold text-sm">
+                    ▶ Lanjutkan Shift
+                </button>
+                <button type="button" id="btn-resume-discard" onclick="resumeShiftDiscarded()" class="w-full py-1.5 text-[11px] font-bold text-[#7c695b] hover:text-[#2c1a12]">
+                    Buang &amp; mulai shift baru
                 </button>
             </div>
         </div>
@@ -2398,13 +2442,19 @@
         const l = document.getElementById('lobby-catsub');
         if (l) l.textContent = `Semua ${n} menu resmi Point Coffee`;
     });
-    window.PC_TEST_REFRESH = () => { shift.patience = 100; shift.timeLeft = 120; };  // kesabaran penuh + sisa shift aman
-    window.PC_TEST_FINISH = () => { if (shift.active) finishShift(); };  // akhiri shift untuk test
-    window.PC_DEBUG = () => ({
-        order: shift.currentOrder ? { name: shift.currentOrder.name, processes: shift.currentOrder.processes || [], shots: shift.currentOrder.shots, ingredients: shift.currentOrder.ingredients, temp: shift.currentOrder.temp } : null,
-        cup: shift.cup ? { temp: shift.cup.temp, shots: shift.cup.shots, ingredients: shift.cup.ingredients, processes: shift.cup.processes } : null,
-        machine: shift.machine, revenue: shift.revenue, active: shift.active, paused: shift.paused, fail: shift.lastFailReason, patience: Math.round(shift.patience), serving: shift.serving
-    });
+    const DEBUG_HOOKS_ENABLED = ['localhost', '127.0.0.1'].includes(location.hostname)
+        || new URLSearchParams(location.search).has('pcdebug');
+    if (DEBUG_HOOKS_ENABLED) {
+        window.PC_TEST_REFRESH = () => { shift.patience = 100; shift.timeLeft = 120; };  // kesabaran penuh + sisa shift aman
+        window.PC_TEST_FINISH = () => { if (shift.active) finishShift(); };  // akhiri shift untuk test
+        window.PC_DEBUG = () => ({
+            order: shift.currentOrder ? { name: shift.currentOrder.name, processes: shift.currentOrder.processes || [], shots: shift.currentOrder.shots, ingredients: shift.currentOrder.ingredients, temp: shift.currentOrder.temp } : null,
+            cup: shift.cup ? { temp: shift.cup.temp, shots: shift.cup.shots, ingredients: shift.cup.ingredients, processes: shift.cup.processes } : null,
+            machine: shift.machine, revenue: shift.revenue, active: shift.active, paused: shift.paused, fail: shift.lastFailReason, patience: Math.round(shift.patience), serving: shift.serving,
+            difficulty: shift.difficulty, hintsOn: shift.hintsOn
+        });
+        window.PC_SESSION_KEY = () => (currentSession && currentSession.key) || null;
+    }
 
     /* ===== Set ikon SVG custom — identitas visual (pengganti emoji) ===== */
     const SVG_ICONS = {
@@ -4508,6 +4558,7 @@
     const udataKey = key => 'pc_udata_' + key;
     const passKey  = key => 'pc_pass_' + key;
     const SESS_KEY = 'pc_session';
+    const SNAP_KEY = 'pc_shift_snapshot';   // snapshot shift untuk "Lanjutkan shift?" (Fase 0)
 
     function sanitizeAccountKey(rawEmail) {
         return rawEmail.trim().toLowerCase().replace(/[^a-z0-9]/g, '_').slice(0, 48) || 'barista_user';
@@ -4635,17 +4686,12 @@
 
     /* ---------- Simpan data profil + pengaturan ---------- */
     async function _saveUserData() {
-        const payload = {
-            email: (currentSession && currentSession.email) || (firebaseUser && firebaseUser.email) || 'Mode Tamu',
-            type: (currentSession && currentSession.type) || 'guest',
-            profile: { ...profile },
-            settings: { ...settings },
-            updatedAt: Date.now()
-        };
+        const payload = buildPayload();
 
         if (cloudConnected && firebaseUser && db) {
             try {
                 await fbFsMod.setDoc(fbFsMod.doc(db, 'users', firebaseUser.uid), payload, { merge: true });
+                lastKnownUpdatedAt = payload.updatedAt;
                 if (guestClearPending) { LS.del(udataKey('guest')); guestClearPending = false; }
                 return true;
             } catch (err) {
@@ -4656,7 +4702,14 @@
 
         // Mode lokal / tamu → simpan ke localStorage
         const key = (currentSession && currentSession.key) || 'guest';
+        // Tab lain menulis lebih baru sejak terakhir sinkron → JANGAN timpa
+        const existing = LS.get(udataKey(key));
+        if (existing && (existing.updatedAt || 0) > (lastKnownUpdatedAt || 0)) {
+            handleExternalData(existing);
+            return false;
+        }
         LS.set(udataKey(key), payload);
+        lastKnownUpdatedAt = payload.updatedAt;
         if (guestClearPending) { LS.del(udataKey('guest')); guestClearPending = false; }
         return true;
     }
@@ -4667,9 +4720,131 @@
     function saveAccountData() { return saveUserData(); }
     function saveSettingsData() { return saveUserData(); }
 
+    /* ---------- Fase 0: sinkron multi-tab, flush tab ditutup, snapshot shift ---------- */
+    function buildPayload() {
+        return {
+            email: (currentSession && currentSession.email) || (firebaseUser && firebaseUser.email) || 'Mode Tamu',
+            type: (currentSession && currentSession.type) || 'guest',
+            profile: { ...profile },
+            settings: { ...settings },
+            updatedAt: Date.now()
+        };
+    }
+
+    /* Terapkan data yang ditulis tab lain (event storage / deteksi saat save) */
+    function handleExternalData(data) {
+        if (!data) return false;
+        const ts = data.updatedAt || 0;
+        if (ts <= lastKnownUpdatedAt) return false;
+        if (shift.active) {
+            // Shift masih jalan → tunda; jangan timpa progres yang sedang berjalan
+            if (!pendingExternalData) showToast('🔄 Progres tab lain lebih baru — disinkronkan setelah shift');
+            pendingExternalData = data;
+            return true;
+        }
+        lastKnownUpdatedAt = ts;
+        profile = { ...createDefaultProfile(), ...(data.profile || {}) };
+        settings = { ...createDefaultSettings(), ...(data.settings || {}) };
+        renderTitleScreen();
+        renderSettingsUI();
+        const lobby = document.getElementById('screen-lobby');
+        if (lobby && !lobby.classList.contains('hidden')) renderLobby();
+        showToast('🔄 Progres disinkronkan dari tab lain');
+        return true;
+    }
+
+    /* Tulis perubahan ke localStorage SEGERA saat tab ditutup (tanpa antrian async) */
+    function flushSaveSync() {
+        try {
+            if (!currentSession) return;
+            if (cloudConnected && firebaseUser && db) { saveSettingsData(); return; }  // cloud: best-effort
+            const payload = buildPayload();
+            LS.set(udataKey(currentSession.key || 'guest'), payload);
+            lastKnownUpdatedAt = payload.updatedAt;
+        } catch (e) { /* abaikan */ }
+    }
+
+    /* Simpan snapshot shift — penanda "Lanjutkan shift?" bila tab tertutup mendadak */
+    function saveShiftSnapshot() {
+        try {
+            if (!shift.active || !currentSession) return;
+            LS.set(SNAP_KEY, {
+                v: 1,
+                sessionKey: currentSession.key,
+                day: profile.day,
+                revenue: shift.revenue,
+                tips: shift.tips,
+                servedCount: shift.servedCount,
+                combo: shift.combo,
+                timeLeft: Math.round(shift.timeLeft),
+                rushHour: !!shift.rushHour,
+                difficulty: shift.difficulty,
+                hintsOn: shift.hintsOn !== false,
+                tutorialActive: !!shift.tutorialActive,
+                ts: Date.now()
+            });
+        } catch (e) { /* abaikan */ }
+    }
+
+    /* Tawarkan melanjutkan shift yang terputus — dipanggil saat masuk lobby */
+    function maybeOfferShiftResume() {
+        try {
+            if (shift.active) return;
+            const snap = LS.get(SNAP_KEY);
+            if (!snap) return;
+            if (Date.now() - (snap.ts || 0) > 24 * 3600 * 1000) { LS.del(SNAP_KEY); return; }
+            if (!currentSession || snap.sessionKey !== currentSession.key) return;  // beda akun → biarkan
+            if (snap.day !== profile.day) { LS.del(SNAP_KEY); return; }
+            document.getElementById('resume-amount').textContent = formatRp((snap.revenue || 0) + (snap.tips || 0));
+            document.getElementById('resume-day').textContent = snap.day;
+            const s = Math.max(0, Math.round(snap.timeLeft || 0));
+            document.getElementById('resume-time').textContent =
+                Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+            openModal('modal-resume-shift');
+        } catch (e) { /* abaikan */ }
+    }
+
+    window.resumeShiftConfirmed = function () {
+        playSound('tap');
+        const snap = LS.get(SNAP_KEY);
+        closeModal('modal-resume-shift');
+        if (!snap || snap.day !== profile.day || snap.sessionKey !== (currentSession && currentSession.key)) {
+            LS.del(SNAP_KEY);
+            return;
+        }
+        pendingShiftRestore = snap;
+        startShift();
+    };
+
+    window.resumeShiftDiscarded = function () {
+        playSound('tap');
+        LS.del(SNAP_KEY);
+        closeModal('modal-resume-shift');
+    };
+
+    // Tab ditutup / pindah halaman: simpan setting & snapshot SEKARANG juga
+    window.addEventListener('pagehide', () => {
+        try {
+            if (settingsSaveTimer) { clearTimeout(settingsSaveTimer); settingsSaveTimer = null; }
+            flushSaveSync();
+            if (shift.active) saveShiftSnapshot();
+        } catch (e) { /* abaikan */ }
+    });
+
+    // Tab lain menulis progres → sinkronkan (atau tunda bila shift masih berjalan)
+    window.addEventListener('storage', (e) => {
+        try {
+            if (!e || !e.key || !e.key.startsWith('pc_udata_')) return;
+            const myKey = udataKey((currentSession && currentSession.key) || 'guest');
+            if (e.key !== myKey) return;
+            handleExternalData(e.newValue ? JSON.parse(e.newValue) : null);
+        } catch (err) { /* abaikan */ }
+    });
+
     /* ---------- Muat data profil + pengaturan ---------- */
     async function _loadUserData() {
         const expectSession = currentSession;
+        pendingExternalData = null;   // muat data segar → stash lama tidak berlaku lagi
         let data = null;
 
         if (cloudConnected && firebaseUser && db) {
@@ -4727,14 +4902,17 @@
                 };
                 pendingNewProfile = null;
             }
+            if (!data.updatedAt) data.updatedAt = Date.now();
             if (key !== 'guest') data = mergeGuestOnce(data);
             LS.set(udataKey(key), data);
+            lastKnownUpdatedAt = data.updatedAt || 0;
             if (guestClearPending) { LS.del(udataKey('guest')); guestClearPending = false; }
         }
 
         // Jangan terapkan kalau sesi sudah berganti (mis. logout di tengah jalan)
         if (currentSession !== expectSession) return;
 
+        lastKnownUpdatedAt = data.updatedAt || 0;
         profile = { ...createDefaultProfile(), ...(data.profile || {}) };
         settings = { ...createDefaultSettings(), ...(data.settings || {}) };
         renderTitleScreen();
@@ -4951,6 +5129,10 @@
                     return;
                 }
                 const passHash = await hashPassword(pass);
+                if (passHash.startsWith('local:')) {
+                    showAuthError('Pendaftaran akun lokal memerlukan koneksi aman (HTTPS atau localhost) agar kata sandi dapat di-hash.');
+                    return;
+                }
                 let newProfile = createDefaultProfile(name);
                 // gabungkan progres tamu (kalau ada)
                 guestMerged = true;
@@ -4959,9 +5141,10 @@
                     const m = mergeProfileProgress(newProfile, g.profile);
                     if (m.changed) { newProfile = m.data; LS.del(udataKey('guest')); }
                 }
-                const data = { email, type: 'account', profile: newProfile, settings: createDefaultSettings() };
+                const data = { email, type: 'account', profile: newProfile, settings: createDefaultSettings(), updatedAt: Date.now() };
                 LS.set(passKey(key), passHash);
                 LS.set(udataKey(key), data);
+                lastKnownUpdatedAt = data.updatedAt;
                 currentSession = { key, email, type: 'account' };
                 LS.set(SESS_KEY, currentSession);
                 profile = { ...newProfile };
@@ -5078,10 +5261,12 @@
     window.logoutAccount = async function () {
         playSound('tap');
         if (shift.active) {
+            saveShiftSnapshot();   // shift terputus oleh logout → bisa dilanjutkan saat masuk lagi
             shift.active = false;
             shift.paused = false;
             if (shift.rafId) cancelAnimationFrame(shift.rafId);
         }
+        pendingExternalData = null;
         try {
             if (dataMode === 'cloud' && auth && fbAuthMod) await fbAuthMod.signOut(auth);
         } catch (e) {}
@@ -5106,6 +5291,7 @@
         document.getElementById('screen-game').classList.add('hidden');
         document.getElementById('screen-lobby').classList.remove('hidden');
         renderLobby();
+        maybeOfferShiftResume();
     };
 
     window.goToTitleScreen = function () {
@@ -5425,7 +5611,20 @@
     function renderSettingsUI() {
         setSwitchUI('toggle-sfx', settings.sfx);
         setSwitchUI('toggle-bgm', settings.bgm);
-        setSwitchUI('toggle-haptic', settings.haptic);
+        const hapticSupported = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+        const hapticToggle = document.getElementById('toggle-haptic');
+        if (hapticToggle) {
+            hapticToggle.disabled = !hapticSupported;
+            hapticToggle.setAttribute('aria-label', hapticSupported
+                ? 'Toggle Haptic' : 'Getaran tidak didukung di perangkat ini');
+            hapticToggle.style.opacity = hapticSupported ? '' : '0.55';
+            hapticToggle.style.cursor = hapticSupported ? '' : 'not-allowed';
+        }
+        const hapticNote = document.getElementById('haptic-support-note');
+        if (hapticNote) hapticNote.textContent = hapticSupported
+            ? 'Getar ringan saat meracik di HP'
+            : 'Tidak didukung di perangkat ini';
+        setSwitchUI('toggle-haptic', hapticSupported && settings.haptic);
         setSwitchUI('toggle-hints', settings.showHints);
         setSwitchUI('toggle-tutorial', settings.tutorialEnabled);
 
@@ -5481,6 +5680,7 @@
     };
 
     window.toggleSettingHaptic = function () {
+        if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
         settings.haptic = !settings.haptic;
         renderSettingsUI();
         playSound('tap');
@@ -5492,7 +5692,10 @@
         settings.showHints = !settings.showHints;
         renderSettingsUI();
         playSound('tap');
-        if (shift.active) renderCustomerOrder();
+        if (shift.active) {
+            renderCustomerOrder();
+            showToast('⚙️ Petunjuk membeku — berlaku di shift berikutnya');
+        }
         scheduleSettingsSave();
     };
 
@@ -5508,6 +5711,7 @@
         settings.difficulty = mode;
         renderSettingsUI();
         playSound('tap');
+        if (shift.active) showToast('⚙️ Difficulty membeku — berlaku di shift berikutnya');
         scheduleSettingsSave();
     };
 
@@ -5586,7 +5790,7 @@
     }
 
     function getDailyTarget(day = profile.day) {
-        return 75000 + (day - 1) * 35000;
+        return Math.min(75000 + (day - 1) * 20000, 450000);
     }
 
     function pickFeaturedDrinkForDay(day = profile.day) {
@@ -5803,35 +6007,46 @@
         triggerHaptic(14);
         cancelCustomerSpeech();
 
-        const diffCfg = DIFFICULTY_CONFIG[settings.difficulty] || DIFFICULTY_CONFIG.normal;
+        // Bekukan difficulty & petunjuk saat shift dimulai (Fase 0 — anti eksploit
+        // ganti setting di tengah shift untuk mengakali bonus tips)
+        const snap = pendingShiftRestore; pendingShiftRestore = null;
+        shift.difficulty = (snap && snap.difficulty) || settings.difficulty;
+        if (!DIFFICULTY_CONFIG[shift.difficulty]) shift.difficulty = settings.difficulty;
+        shift.hintsOn = snap ? (snap.hintsOn !== false) : !!settings.showHints;
+        const diffCfg = DIFFICULTY_CONFIG[shift.difficulty] || DIFFICULTY_CONFIG.normal;
 
         shift.active = true;
         shift.paused = false;
         shift.duration = 90;
-        shift.timeLeft = 90;
-        shift.revenue = 0;
-        shift.tips = 0;
-        shift.servedCount = 0;
-        shift.combo = 0;
-        shift.rushHour = false;
+        shift.timeLeft = snap ? Math.max(5, snap.timeLeft || 90) : 90;
+        shift.revenue = snap ? (snap.revenue || 0) : 0;
+        shift.tips = snap ? (snap.tips || 0) : 0;
+        shift.servedCount = snap ? (snap.servedCount || 0) : 0;
+        shift.combo = snap ? (snap.combo || 0) : 0;
+        shift.rushHour = snap ? !!snap.rushHour : false;
         shift.espressoShotsReady = 0;
         shift.isBrewing = false;
         shift.brewProgress = 0;
         shift.brewDuration = diffCfg.brewDuration;
         shift.cup = null;
-        shift.tutorialActive = settings.tutorialEnabled && (profile.day === 1 && profile.totalCupsServed === 0);
-        shift.targetHit = false;
+        shift.tutorialActive = snap ? !!snap.tutorialActive
+            : (settings.tutorialEnabled && (profile.day === 1 && profile.totalCupsServed === 0));
+        shift.targetHit = snap
+            ? (shift.revenue + shift.tips) >= getDailyTarget(profile.day)
+            : false;
+        shift.lastSnapReal = 0;
         ambienceTimer = 3;
 
         document.getElementById('screen-lobby').classList.add('hidden');
         document.getElementById('screen-game').classList.remove('hidden');
         bgmSetTrack('game');
         bgmEnsure();
-        document.getElementById('rush-banner').classList.add('hidden');
+        document.getElementById('rush-banner').classList.toggle('hidden', !shift.rushHour);
         document.getElementById('hud-diff-label').textContent = `Counter Point Coffee • ${diffCfg.label}`;
 
         renderIngredientsGrid();
         spawnNextCustomer();
+        saveShiftSnapshot();
         renderHUD();
         renderEspressoMachine();
         renderActiveCup();
@@ -5867,7 +6082,7 @@
             }
         }
 
-        const diffCfg = DIFFICULTY_CONFIG[settings.difficulty] || DIFFICULTY_CONFIG.normal;
+        const diffCfg = DIFFICULTY_CONFIG[shift.difficulty] || DIFFICULTY_CONFIG.normal;
         shift.currentCustomer = cust;
         shift.currentOrder = order;
         shift.currentModifier = modifier;
@@ -5929,7 +6144,7 @@
         const hintEl = document.getElementById('order-hint');
         const procList = (order.processes || []);
         const procPrefix = procList.length ? `<span class="proc-note">Siapkan dulu: ${procList.map(k => `${MACHINES[k].icon} ${MACHINES[k].label}`).join(' → ')}</span><br>` : '';
-        if (settings.showHints || shift.tutorialActive) {
+        if (shift.hintsOn || shift.tutorialActive) {
             const hintParts = expectedIngs.map(id => `<span class="ing-chip">${esc(INGREDIENTS[id].name)}</span>`);
             hintParts.push(`<span class="ing-chip ing-chip-shots">${expectedShots}× Espresso</span>`);
             hintEl.innerHTML = `${procPrefix}<span class="ing-chip-label">Racik:</span> ${hintParts.join(' + ')}`;
@@ -6200,6 +6415,13 @@
         machineTick(dt);
         shift.lastTick = now;
 
+        // Snapshot periodik (tiap ±8 detik nyata) untuk "Lanjutkan shift?" bila tab mati
+        const rsNow = Date.now();
+        if (!shift.lastSnapReal || rsNow - shift.lastSnapReal > 8000) {
+            shift.lastSnapReal = rsNow;
+            saveShiftSnapshot();
+        }
+
         if (!shift.paused) {
             shift.timeLeft -= dt;
             if (!shift.rushHour && shift.timeLeft <= 25 && shift.timeLeft > 0) {
@@ -6361,11 +6583,11 @@
             shift.tutorialActive = false;
             evaluateAchievements();
 
-            const diffCfg = DIFFICULTY_CONFIG[settings.difficulty] || DIFFICULTY_CONFIG.normal;
+            const diffCfg = DIFFICULTY_CONFIG[shift.difficulty] || DIFFICULTY_CONFIG.normal;
             const speedBonus = shift.patience > 60 ? 3000 : shift.patience > 30 ? 1500 : 0;
             const comboBonus = Math.min(shift.combo - 1, 5) * 1000;
             const modBonus = mod ? mod.bonus : 0;
-            const noHintBonus = !settings.showHints ? 2000 : 0;
+            const noHintBonus = !shift.hintsOn ? 2000 : 0;
             const rawTips = speedBonus + comboBonus + modBonus + diffCfg.bonus + noHintBonus;
             const finalTips = shift.rushHour ? rawTips * 2 : rawTips;
 
@@ -6400,9 +6622,13 @@
     };
 
     async function finishShift() {
+        if (!shift.active) return;   // cegah dobel (tombol + waktu habis bersamaan)
         shift.active = false;
         if (shift.rafId) cancelAnimationFrame(shift.rafId);
         cancelCustomerSpeech();
+        // Tab lain menulis progres lebih baru selama shift → jadikan dasar;
+        // omzet shift ini otomatis ditambah di atasnya oleh kode di bawah
+        if (pendingExternalData) { const ext = pendingExternalData; pendingExternalData = null; handleExternalData(ext); }
         playSound('shift_end');
 
         const totalEarned = shift.revenue + shift.tips;
@@ -6419,6 +6645,7 @@
         const newAch = evaluateAchievements();
 
         await saveAccountData();
+        LS.del(SNAP_KEY);   // shift selesai → tidak ditawarkan lagi
 
         document.getElementById('sum-stars').innerHTML = starsEarned > 0 ? icon('star', '', '#f59e0b').repeat(starsEarned) : icon('cup');
         document.getElementById('sum-day').textContent = completedDay;
@@ -6564,6 +6791,7 @@
         if (!shift.active) return;
         playSound('tap');
         shift.paused = true;
+        saveShiftSnapshot();
         cancelCustomerSpeech();
         openModal('modal-pause');
     };
@@ -6575,17 +6803,49 @@
         shift.lastTick = performance.now();
     };
 
+    // Keluar dari shift: bila ada omzet belum disimpan, tawarkan konfirmasi dulu (Fase 0)
     window.quitShiftToLobby = function () {
+        if (shift.active && (shift.revenue + shift.tips) > 0) {
+            playSound('tap');
+            document.getElementById('quit-confirm-amount').textContent = formatRp(shift.revenue + shift.tips);
+            closeModal('modal-pause');
+            openModal('modal-quit-confirm');
+            return;
+        }
+        forceQuitShiftToLobby();
+    };
+
+    window.quitConfirmCancel = function () {
         playSound('tap');
+        closeModal('modal-quit-confirm');
+        if (shift.active) openModal('modal-pause');
+    };
+
+    window.quitConfirmFinish = function () {
+        playSound('tap');
+        closeModal('modal-quit-confirm');
+        closeModal('modal-pause');
+        if (shift.active) finishShift();
+    };
+
+    window.quitConfirmDiscard = function () {
+        playSound('tap');
+        forceQuitShiftToLobby();
+    };
+
+    function forceQuitShiftToLobby() {
         shift.active = false;
         shift.paused = false;
         if (shift.rafId) cancelAnimationFrame(shift.rafId);
         cancelCustomerSpeech();
         closeModal('modal-pause');
+        closeModal('modal-quit-confirm');
+        LS.del(SNAP_KEY);   // omzet sengaja dibuang → snapshot ikut dibuang
+        if (pendingExternalData) { const ext = pendingExternalData; pendingExternalData = null; handleExternalData(ext); }
         document.getElementById('screen-game').classList.add('hidden');
         document.getElementById('screen-lobby').classList.remove('hidden');
         renderLobby();
-    };
+    }
 
     window.returnToLobbyFromSummary = function () {
         playSound('tap');
@@ -6780,6 +7040,9 @@
        10. INISIALISASI HALAMAN
        ========================================================================= */
     let currentSession = null;   // { key, email, type: 'account'|'google'|'guest' }
+    let lastKnownUpdatedAt = 0;        // updatedAt terakhir yang diketahui tab ini (deteksi tab lain)
+    let pendingExternalData = null;    // data tab lain yang tertunda (shift masih berjalan)
+    let pendingShiftRestore = null;    // snapshot yang akan dipulihkan startShift()
     let profile = createDefaultProfile();
     let settings = createDefaultSettings();
     let lobbyMenuFilter = 'all';
@@ -6813,7 +7076,10 @@
         maxPatience: 28,
         tutorialActive: false,
         pendingDialogue: null,
-        targetHit: false
+        targetHit: false,
+        difficulty: 'normal',   // dibekukan saat shift mulai (anti eksploit setting)
+        hintsOn: true,          // dibekukan saat shift mulai
+        lastSnapReal: 0
     };
 
     window.onload = function () {
